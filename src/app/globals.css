@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #faf7f2;
+  --ink: #111111;
+  --grid: rgba(48, 38, 24, 0.08);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-jakarta);
+  --font-serif: var(--font-fraunces);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  font-family: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+}
+
+.font-serif {
+  font-family: var(--font-fraunces), Fraunces, Georgia, serif;
+}
+
+.story-preview {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent 40%),
+    #111;
+  animation: shine 3.2s linear infinite;
+}
+
+@keyframes shine {
+  0% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 40px 0 rgba(255, 255, 255, 0.12);
+  }
+  100% {
+    box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+}
+
+.wave-bar {
+  height: 8px;
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    height: 6px;
+  }
+  50% {
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-bar,
+  .story-preview {
+    animation: none;
+  }
+}
