@@ -7,6 +7,15 @@ import {
   visitorCookieOptions,
 } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
+import {
+  asBoolean,
+  asOptionalString,
+  asTrimmedString,
+  jsonError,
+  readJsonObject,
+  rejectCrossOrigin,
+} from "@/lib/http";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getSiteSettings } from "@/lib/site-settings";
 import type { VerseScope } from "@/lib/types";
 import { dbEmotion, listVerses, mapVerse, withAuthorProfile, type VerseRow } from "@/lib/verses";
@@ -25,13 +34,20 @@ export async function GET(request: Request) {
   const emotion = url.searchParams.get("emotion");
   const q = url.searchParams.get("q");
 
+  if (emotion && emotion.length > 24) {
+    return jsonError("Essa emoção não existe por aqui.", 400);
+  }
+  if (q && q.length > 80) {
+    return jsonError("A busca pode ter até 80 letras.", 400);
+  }
+
   if (!hasDatabase()) {
     return NextResponse.json({ verses: [], fallback: true });
   }
 
   const user = await getSessionUser();
   if (scope === "mine" && !user) {
-    return NextResponse.json({ error: "Entre no Meu Caderno para ver seus versos." }, { status: 401 });
+    return jsonError("Entre no Meu Caderno para ver seus versos.", 401);
   }
 
   const actor = await getActorKey();
@@ -50,6 +66,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
+  const limited = enforceRateLimit(request, "verses-create", 20, 10 * 60 * 1000);
+  if (limited) return limited;
+
   if (!hasDatabase()) {
     return NextResponse.json(
       { error: "Sem banco agora. O verso fica guardado neste aparelho.", fallback: true },
@@ -57,38 +79,37 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: {
-    content?: string;
-    emotion?: string;
-    isPublic?: boolean;
-    isAnonymous?: boolean;
-    promptText?: string;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse verso." }, { status: 400 });
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError("Não consegui ler esse verso.", 400);
+
+  const content = asTrimmedString(parsed.body.content, 500);
+  const emotionRaw = asTrimmedString(parsed.body.emotion, 24);
+  const promptText = asOptionalString(parsed.body.promptText, 240);
+  const isPublicValue = parsed.body.isPublic === undefined ? true : asBoolean(parsed.body.isPublic);
+  const isAnonymousValue =
+    parsed.body.isAnonymous === undefined ? false : asBoolean(parsed.body.isAnonymous);
+
+  if (content === null || emotionRaw === null || promptText === null) {
+    return jsonError("Não consegui ler esse verso.", 400);
+  }
+  if (isPublicValue === null || isAnonymousValue === null) {
+    return jsonError("Não consegui ler esse verso.", 400);
   }
 
-  const content = (body.content ?? "").trim();
-  const emotion = dbEmotion(body.emotion ?? "");
-  const isPublic = body.isPublic !== false;
-  const isAnonymous = Boolean(body.isAnonymous);
-  const promptText = (body.promptText ?? "").trim().slice(0, 240);
+  const emotion = dbEmotion(emotionRaw);
+  const isPublic = isPublicValue;
+  const isAnonymous = isAnonymousValue;
 
   if (content.length < 3 || content.length > 500) {
-    return NextResponse.json({ error: "O verso precisa ter entre 3 e 500 letras." }, { status: 400 });
+    return jsonError("O verso precisa ter entre 3 e 500 letras.", 400);
   }
   if (!emotion) {
-    return NextResponse.json({ error: "Escolha uma das 6 emoções." }, { status: 400 });
+    return jsonError("Escolha uma das 6 emoções.", 400);
   }
 
   const user = await getSessionUser();
   if (!isPublic && !user) {
-    return NextResponse.json(
-      { error: "Para guardar na gaveta, abra seu Meu Caderno. Leva 5 segundos." },
-      { status: 401 },
-    );
+    return jsonError("Para guardar na gaveta, abra seu Meu Caderno. Leva 5 segundos.", 401);
   }
 
   const settings = await getSiteSettings();
@@ -105,7 +126,7 @@ export async function POST(request: Request) {
 
   const sql = getSql();
   if (!sql) {
-    return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
+    return jsonError("Banco indisponível.", 503, { fallback: true });
   }
 
   const id = randomUUID();

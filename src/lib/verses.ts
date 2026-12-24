@@ -1,3 +1,4 @@
+import { sanitizeAvatarUrl } from "@/lib/avatar";
 import { isEmotionId } from "@/lib/emotions";
 import { ensureUserSchema, getSql } from "@/lib/db";
 import type { EmotionId, Poem, ReactionKind, VerseScope, WhisperId } from "@/lib/types";
@@ -54,7 +55,7 @@ export function mapVerse(row: VerseRow, userId?: string | null): Poem {
     author: authorLabel(row),
     authorHandle: anonymous ? null : row.author_handle,
     authorDisplayName: anonymous ? null : row.author_display_name ?? null,
-    authorAvatarUrl: anonymous ? null : row.author_avatar_url ?? null,
+    authorAvatarUrl: anonymous ? null : sanitizeAvatarUrl(row.author_avatar_url),
     authorAvatarColor: anonymous ? null : row.author_avatar_color ?? null,
     emotion,
     createdAt: toIso(row.created_at),
@@ -91,7 +92,7 @@ export function withAuthorProfile(
   return {
     ...row,
     author_display_name: author.displayName ?? row.author_display_name ?? null,
-    author_avatar_url: author.avatarUrl ?? row.author_avatar_url ?? null,
+    author_avatar_url: sanitizeAvatarUrl(author.avatarUrl ?? row.author_avatar_url ?? null),
     author_avatar_color: author.avatarColor ?? row.author_avatar_color ?? null,
   };
 }
@@ -112,7 +113,8 @@ export async function listVerses(options: {
   await ensureUserSchema();
 
   const emotion = options.emotion ? dbEmotion(options.emotion) : null;
-  const q = options.q?.trim() ? `%${options.q.trim()}%` : null;
+  const rawQuery = options.q?.trim().slice(0, 80) ?? "";
+  const q = rawQuery ? `%${rawQuery.replace(/[%_]/g, "")}%` : null;
   const actorKey = options.actorKey ?? "";
   const userId = options.userId ?? null;
 
@@ -139,7 +141,7 @@ export async function listVerses(options: {
         AND (
           ${q}::text IS NULL
           OR v.content ILIKE ${q}
-          OR COALESCE(v.author_handle, '') ILIKE ${q}
+          OR (v.is_anonymous = false AND COALESCE(v.author_handle, '') ILIKE ${q})
           OR v.prompt_text ILIKE ${q}
         )
       ORDER BY v.created_at DESC
@@ -164,7 +166,7 @@ export async function listVerses(options: {
         AND (
           ${q}::text IS NULL
           OR v.content ILIKE ${q}
-          OR COALESCE(v.author_handle, '') ILIKE ${q}
+          OR (v.is_anonymous = false AND COALESCE(v.author_handle, '') ILIKE ${q})
           OR v.prompt_text ILIKE ${q}
         )
       ORDER BY v.created_at DESC
@@ -189,7 +191,7 @@ export async function listVerses(options: {
         AND (
           ${q}::text IS NULL
           OR v.content ILIKE ${q}
-          OR COALESCE(v.author_handle, '') ILIKE ${q}
+          OR (v.is_anonymous = false AND COALESCE(v.author_handle, '') ILIKE ${q})
           OR v.prompt_text ILIKE ${q}
         )
       ORDER BY v.created_at DESC
@@ -233,7 +235,9 @@ export async function getVerseWithAuthor(
   `) as VerseRow[];
   const row = rows[0];
   if (!row) return null;
-  return mapVerse(row, options?.userId ?? null);
+  const userId = options?.userId ?? null;
+  if (!row.is_public && row.user_id !== userId) return null;
+  return mapVerse(row, userId);
 }
 
 export function whisperFromKind(kind: ReactionKind): WhisperId | null {

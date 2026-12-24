@@ -10,6 +10,13 @@ import {
   toPublicUser,
 } from "@/lib/auth";
 import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
+import {
+  asOptionalString,
+  asTrimmedString,
+  jsonError,
+  readJsonObject,
+  rejectCrossOrigin,
+} from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -22,74 +29,75 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   if (!hasDatabase()) {
-    return NextResponse.json({ error: "As contas precisam do banco.", fallback: true }, { status: 503 });
+    return jsonError("As contas precisam do banco.", 503, { fallback: true });
   }
 
   const current = await getSessionUser();
   if (!current) {
-    return NextResponse.json({ error: "Entre no seu caderno para editar o perfil." }, { status: 401 });
+    return jsonError("Entre no seu caderno para editar o perfil.", 401);
   }
 
-  let body: {
-    displayName?: string;
-    handle?: string;
-    bio?: string;
-    avatarColor?: string;
-    avatarUrl?: string | null;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+  const body = parsed.body;
+
+  const displayName =
+    body.displayName === undefined
+      ? current.displayName
+      : asTrimmedString(body.displayName, 50);
+  const handleRaw =
+    body.handle === undefined ? current.handle : asTrimmedString(body.handle, 40);
+  const bio = body.bio === undefined ? current.bio : asOptionalString(body.bio, 160);
+  const avatarColor =
+    body.avatarColor === undefined
+      ? current.avatarColor
+      : asTrimmedString(body.avatarColor, 16);
+
+  if (!displayName || !handleRaw || bio === null || !avatarColor) {
+    return jsonError("Não consegui ler esse pedido.", 400);
   }
 
-  const displayName = (body.displayName ?? current.displayName).trim();
-  const handle = normalizeHandle(body.handle ?? current.handle);
-  const bio = (body.bio ?? current.bio).trim();
-  const avatarColor = (body.avatarColor ?? current.avatarColor).trim();
+  const handle = normalizeHandle(handleRaw);
 
   if (displayName.length < 1 || displayName.length > 50) {
-    return NextResponse.json({ error: "Escolha um nome de até 50 letras." }, { status: 400 });
+    return jsonError("Escolha um nome de até 50 letras.", 400);
   }
   if (!isValidHandle(handle)) {
-    return NextResponse.json(
-      {
-        error:
-          "O @usuário precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _.",
-      },
-      { status: 400 },
+    return jsonError(
+      "O @usuário precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _.",
+      400,
     );
   }
   if (bio.length > 160) {
-    return NextResponse.json({ error: "A bio pode ter até 160 letras." }, { status: 400 });
+    return jsonError("A bio pode ter até 160 letras.", 400);
   }
   if (!isValidAvatarColor(avatarColor)) {
-    return NextResponse.json({ error: "Essa cor de caderno não vale." }, { status: 400 });
+    return jsonError("Essa cor de caderno não vale.", 400);
   }
 
   let avatarUrl = current.avatarUrl;
   if ("avatarUrl" in body) {
-    const parsed = parseAvatarUrl(body.avatarUrl ?? null);
-    if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const parsedAvatar = parseAvatarUrl(body.avatarUrl ?? null);
+    if (!parsedAvatar.ok) {
+      return jsonError(parsedAvatar.error, 400);
     }
-    avatarUrl = parsed.url;
+    avatarUrl = parsedAvatar.url;
   }
 
   const sql = getSql();
   if (!sql) {
-    return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
+    return jsonError("Banco indisponível.", 503, { fallback: true });
   }
   await ensureUserSchema();
 
   if (handle !== current.handle) {
     const taken = await findUserByHandle(handle);
     if (taken && taken.id !== current.id) {
-      return NextResponse.json(
-        { error: "Esse @usuário já tem um caderno. Escolha outro." },
-        { status: 409 },
-      );
+      return jsonError("Esse @usuário já tem um caderno. Escolha outro.", 409);
     }
   }
 
@@ -129,14 +137,8 @@ export async function PATCH(request: Request) {
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/unique|duplicate|users_handle_key/i.test(message)) {
-      return NextResponse.json(
-        { error: "Esse @usuário já tem um caderno. Escolha outro." },
-        { status: 409 },
-      );
+      return jsonError("Esse @usuário já tem um caderno. Escolha outro.", 409);
     }
-    return NextResponse.json(
-      { error: "Não consegui guardar o perfil agora." },
-      { status: 500 },
-    );
+    return jsonError("Não consegui guardar o perfil agora.", 500);
   }
 }

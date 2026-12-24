@@ -14,7 +14,7 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const qRaw = url.searchParams.get("q")?.trim() ?? "";
+  const qRaw = url.searchParams.get("q")?.trim().slice(0, 80) ?? "";
   const q = qRaw ? likePattern(qRaw) : null;
   const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? 50) || 50, 1), 100);
   const offset = Math.max(Number(url.searchParams.get("offset") ?? 0) || 0, 0);

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { mapAdminVerse, requireAdminUser } from "@/lib/admin";
 import { getSql } from "@/lib/db";
+import { asBoolean, asTrimmedString, jsonError, readJsonObject, rejectCrossOrigin } from "@/lib/http";
 import { dbEmotion } from "@/lib/verses";
 
 export const runtime = "nodejs";
@@ -8,6 +9,9 @@ export const runtime = "nodejs";
 type RouteContext = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.response;
 
@@ -31,39 +35,30 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Esse verso não existe." }, { status: 404 });
   }
 
-  let body: {
-    content?: string;
-    emotion?: string;
-    isPublic?: boolean;
-    isAnonymous?: boolean;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+  const body = parsed.body;
 
   const content =
-    typeof body.content === "string" ? body.content.trim() : current.content;
-  if (content.length < 3 || content.length > 500) {
-    return NextResponse.json(
-      { error: "O verso precisa ter entre 3 e 500 letras." },
-      { status: 400 },
-    );
+    body.content === undefined ? current.content : asTrimmedString(body.content, 500);
+  if (!content || content.length < 3 || content.length > 500) {
+    return jsonError("O verso precisa ter entre 3 e 500 letras.", 400);
   }
 
-  const emotion =
-    typeof body.emotion === "string"
-      ? dbEmotion(body.emotion)
-      : dbEmotion(current.emotion);
+  const emotionRaw =
+    body.emotion === undefined ? current.emotion : asTrimmedString(body.emotion, 24);
+  const emotion = emotionRaw ? dbEmotion(emotionRaw) : null;
   if (!emotion) {
-    return NextResponse.json({ error: "Escolha uma das 6 emoções." }, { status: 400 });
+    return jsonError("Escolha uma das 6 emoções.", 400);
   }
 
   const isPublic =
-    typeof body.isPublic === "boolean" ? body.isPublic : current.is_public;
+    body.isPublic === undefined ? current.is_public : asBoolean(body.isPublic);
   const isAnonymous =
-    typeof body.isAnonymous === "boolean" ? body.isAnonymous : current.is_anonymous;
+    body.isAnonymous === undefined ? current.is_anonymous : asBoolean(body.isAnonymous);
+  if (isPublic === null || isAnonymous === null) {
+    return jsonError("Não consegui ler esse pedido.", 400);
+  }
   const authorHandle = isAnonymous
     ? null
     : current.user_handle ?? current.author_handle;
@@ -86,7 +81,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   });
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.response;
 

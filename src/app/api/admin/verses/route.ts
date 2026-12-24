@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const qRaw = url.searchParams.get("q")?.trim() ?? "";
+  const qRaw = url.searchParams.get("q")?.trim().slice(0, 80) ?? "";
   const q = qRaw ? likePattern(qRaw) : null;
   const visibility = url.searchParams.get("visibility") ?? "all";
   const emotionParam = url.searchParams.get("emotion");

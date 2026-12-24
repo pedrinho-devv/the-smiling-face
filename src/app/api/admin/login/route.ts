@@ -3,37 +3,46 @@ import {
   createSession,
   findAdminByEmail,
   getVerseCounts,
+  MAX_LOGIN_PASSWORD_LENGTH,
   SESSION_COOKIE,
   sessionCookieOptions,
   toPublicUser,
-  verifyPassword,
+  verifyPasswordAgainstUser,
 } from "@/lib/auth";
 import { ensureAdminSchema, hasDatabase } from "@/lib/db";
+import { asTrimmedString, jsonError, readJsonObject, rejectCrossOrigin } from "@/lib/http";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
-const INVALID = { error: "E-mail ou senha inválidos." };
+const INVALID = "E-mail ou senha inválidos.";
 
 export async function POST(request: Request) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
+  const limited = enforceRateLimit(request, "admin-login", 6, 15 * 60 * 1000);
+  if (limited) return limited;
+
   if (!hasDatabase()) {
-    return NextResponse.json({ error: "Banco indisponível." }, { status: 503 });
+    return jsonError("Banco indisponível.", 503);
   }
 
   await ensureAdminSchema();
 
-  let body: { email?: string; password?: string };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+
+  const email = asTrimmedString(parsed.body.email, 120);
+  const password = typeof parsed.body.password === "string" ? parsed.body.password : null;
+  if (!email || password === null || password.length > MAX_LOGIN_PASSWORD_LENGTH) {
+    return jsonError(INVALID, 401);
   }
 
-  const email = (body.email ?? "").trim();
-  const password = body.password ?? "";
-  const user = email ? await findAdminByEmail(email) : null;
-
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    return NextResponse.json(INVALID, { status: 401 });
+  const user = await findAdminByEmail(email);
+  const passwordOk = verifyPasswordAgainstUser(password, user?.password_hash);
+  if (!user || !passwordOk) {
+    return jsonError(INVALID, 401);
   }
 
   const token = await createSession(user.id);

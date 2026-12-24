@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin";
+import { jsonError, readJsonObject, rejectCrossOrigin } from "@/lib/http";
 import { getSiteSettings, saveSiteSettings } from "@/lib/site-settings";
 import type { SiteSettings } from "@/lib/types";
 
@@ -14,15 +15,15 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.response;
 
-  let body: Partial<SiteSettings>;
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+  const body = parsed.body as Partial<SiteSettings>;
 
   const patch: Partial<SiteSettings> = {};
   if (typeof body.customDailyPrompt === "string") {

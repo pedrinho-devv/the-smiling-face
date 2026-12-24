@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { sanitizeAvatarUrl } from "@/lib/avatar";
 import { getActorKey, isValidHandle, normalizeHandle } from "@/lib/auth";
 import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
+import { jsonError } from "@/lib/http";
 import { mapVerse, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -10,18 +12,24 @@ type RouteContext = { params: Promise<{ handle: string }> };
 
 export async function GET(_request: Request, context: RouteContext) {
   const { handle: raw } = await context.params;
-  const handle = normalizeHandle(decodeURIComponent(raw));
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return jsonError("Esse caderno ainda não existe.", 404);
+  }
+  const handle = normalizeHandle(decoded);
   if (!isValidHandle(handle)) {
-    return NextResponse.json({ error: "Esse caderno ainda não existe." }, { status: 404 });
+    return jsonError("Esse caderno ainda não existe.", 404);
   }
 
   if (!hasDatabase()) {
-    return NextResponse.json({ error: "Sem banco agora.", fallback: true }, { status: 503 });
+    return jsonError("Sem banco agora.", 503, { fallback: true });
   }
 
   const sql = getSql();
   if (!sql) {
-    return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
+    return jsonError("Banco indisponível.", 503, { fallback: true });
   }
   await ensureUserSchema();
 
@@ -66,7 +74,7 @@ export async function GET(_request: Request, context: RouteContext) {
   `) as VerseRow[];
 
   if (!profile && verses.length === 0) {
-    return NextResponse.json({ error: "Esse caderno ainda não existe." }, { status: 404 });
+    return jsonError("Esse caderno ainda não existe.", 404);
   }
 
   return NextResponse.json({
@@ -76,7 +84,7 @@ export async function GET(_request: Request, context: RouteContext) {
           displayName: profile.display_name,
           bio: profile.bio,
           avatarColor: profile.avatar_color,
-          avatarUrl: profile.avatar_url,
+          avatarUrl: sanitizeAvatarUrl(profile.avatar_url),
           createdAt:
             profile.created_at instanceof Date
               ? profile.created_at.toISOString()

@@ -6,6 +6,7 @@ import {
   normalizeHandle,
 } from "@/lib/auth";
 import { getSql } from "@/lib/db";
+import { asBoolean, asOptionalString, asTrimmedString, jsonError, readJsonObject, rejectCrossOrigin } from "@/lib/http";
 
 export const runtime = "nodejs";
 
@@ -34,6 +35,9 @@ async function loadAdminUser(id: string) {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.response;
 
@@ -48,37 +52,37 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Esse caderno não existe." }, { status: 404 });
   }
 
-  let body: {
-    displayName?: string;
-    handle?: string;
-    bio?: string;
-    isAdmin?: boolean;
-    revokeSessions?: boolean;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
-  }
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+  const body = parsed.body;
 
   if (body.revokeSessions === true) {
     await sql`DELETE FROM sessions WHERE user_id = ${id}`;
   }
 
   const displayName =
-    typeof body.displayName === "string"
-      ? body.displayName.trim()
-      : current.displayName;
-  if (displayName.length < 1 || displayName.length > 40) {
-    return NextResponse.json({ error: "Escolha um nome de até 40 letras." }, { status: 400 });
+    body.displayName === undefined
+      ? current.displayName
+      : asTrimmedString(body.displayName, 40);
+  if (!displayName || displayName.length < 1 || displayName.length > 40) {
+    return jsonError("Escolha um nome de até 40 letras.", 400);
   }
 
-  const bio =
-    typeof body.bio === "string" ? body.bio.trim().slice(0, 160) : current.bio;
+  const bio = body.bio === undefined ? current.bio : asOptionalString(body.bio, 160);
+  if (bio === null) {
+    return jsonError("A bio pode ter até 160 letras.", 400);
+  }
 
   let handle = current.handle;
-  if (typeof body.handle === "string") {
-    handle = normalizeHandle(body.handle);
+  if (body.handle !== undefined) {
+    const handleRaw = asTrimmedString(body.handle, 40);
+    if (!handleRaw) {
+      return jsonError(
+        "O @usuário precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _.",
+        400,
+      );
+    }
+    handle = normalizeHandle(handleRaw);
     if (!isValidHandle(handle)) {
       return NextResponse.json(
         { error: "O @usuário precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _." },
@@ -94,14 +98,18 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   let isAdmin = current.isAdmin;
-  if (typeof body.isAdmin === "boolean") {
-    if (id === auth.user.id && body.isAdmin === false) {
+  if (body.isAdmin !== undefined) {
+    const nextAdmin = asBoolean(body.isAdmin);
+    if (nextAdmin === null) {
+      return jsonError("Não consegui ler esse pedido.", 400);
+    }
+    if (id === auth.user.id && nextAdmin === false) {
       return NextResponse.json(
         { error: "Você não pode remover o próprio acesso de administrador." },
         { status: 400 },
       );
     }
-    isAdmin = body.isAdmin;
+    isAdmin = nextAdmin;
   }
 
   try {
@@ -131,7 +139,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   return NextResponse.json({ user });
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
   const auth = await requireAdminUser();
   if (!auth.ok) return auth.response;
 

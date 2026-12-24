@@ -1,4 +1,5 @@
 import { SmilingFace } from "@/components/smiling-face";
+import { isSafeAvatarSrc } from "@/lib/avatar-src";
 import { emotionFromColor } from "@/lib/emotions";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +23,7 @@ export function ProfileAvatar({
     size === "lg" ? "h-16 w-16" : size === "sm" ? "h-9 w-9" : "h-12 w-12";
   const fallbackColor = color || "#FFD400";
 
-  if (src && !anonymous) {
+  if (src && !anonymous && isSafeAvatarSrc(src)) {
     return (
       <div
         className={cn(
