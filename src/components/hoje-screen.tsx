@@ -1,0 +1,226 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
+import { motion } from "motion/react";
+import { AppHeader } from "@/components/app-header";
+import { MagneticButton } from "@/components/magnetic-button";
+import { SmilingFace } from "@/components/smiling-face";
+import { HeartSticker, MoonSticker, SparkSticker } from "@/components/stickers";
+import { VoiceCapture } from "@/components/voice-capture";
+import { useApp } from "@/components/app-provider";
+import { useStory } from "@/components/story-provider";
+import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
+import { formatTodayLabel, getTodaysPrompt } from "@/lib/prompts";
+import type { EmotionId, Poem } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const MAX_CHARS = 500;
+
+export function HojeScreen() {
+  const { publishPoem } = useApp();
+  const { openStory } = useStory();
+  const heroRef = useRef<HTMLElement>(null);
+  const faceRef = useRef<HTMLDivElement>(null);
+  const [emotion, setEmotion] = useState<EmotionId>("leve");
+  const [text, setText] = useState("");
+  const [anonymous, setAnonymous] = useState(false);
+  const [author, setAuthor] = useState("");
+  const [interim, setInterim] = useState("");
+  const [published, setPublished] = useState<Poem | null>(null);
+
+  const today = useMemo(() => formatTodayLabel(), []);
+  const prompt = useMemo(() => getTodaysPrompt(), []);
+  const meta = EMOTIONS[emotion];
+  const remaining = MAX_CHARS - text.length;
+  const canPublish = text.trim().length >= 3 && remaining >= 0;
+
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      gsap.from(".hero-kicker, .hero-title, .hero-prompt, .hero-sticker", {
+        y: 18,
+        opacity: 0,
+        duration: 0.7,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+      if (faceRef.current) {
+        gsap.to(faceRef.current, {
+          y: -6,
+          duration: 1.8,
+          yoyo: true,
+          repeat: -1,
+          ease: "sine.inOut",
+        });
+      }
+    }, heroRef);
+
+    return () => ctx.revert();
+  }, []);
+
+  function handleTranscript(chunk: string, isFinal: boolean) {
+    if (isFinal) {
+      setText((current) => {
+        const spacer = current && !current.endsWith("\n") ? " " : "";
+        return `${current}${spacer}${chunk}`.slice(0, MAX_CHARS);
+      });
+      setInterim("");
+    } else {
+      setInterim(chunk);
+    }
+  }
+
+  function handlePublish() {
+    if (!canPublish) return;
+    const poem = publishPoem({
+      text,
+      emotion,
+      prompt,
+      author: anonymous
+        ? "Anônimo"
+        : author.trim()
+          ? author.trim().startsWith("@")
+            ? author.trim()
+            : `@${author.trim()}`
+          : "Anônimo",
+    });
+    setPublished(poem);
+    setText("");
+    setInterim("");
+  }
+
+  return (
+    <div className="space-y-5">
+      <AppHeader title="Hoje" kicker="the smiling face" />
+
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden rounded-[32px] bg-[#141414] px-5 py-6 text-[#F6F1E8]"
+      >
+        <div className="hero-kicker mb-4 flex items-center justify-between text-xs font-semibold text-white/70">
+          <span className="inline-flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#FF5B5B]" />
+            {today.dayMonth}
+          </span>
+          <span>{today.weekday}</span>
+        </div>
+        <h2 className="hero-title text-4xl font-extrabold tracking-tight">Hoje</h2>
+        <p className="hero-prompt mt-4 text-[22px] font-semibold leading-snug">
+          {prompt.split(" ").map((word, index) => (
+            <span key={`${word}-${index}`} className="hero-sticker mr-1 inline">
+              {word}{" "}
+            </span>
+          ))}
+        </p>
+        <div className="mt-5 flex items-center gap-2">
+          <SparkSticker className="hero-sticker" />
+          <HeartSticker className="hero-sticker" />
+          <MoonSticker className="hero-sticker" />
+          <div ref={faceRef} className="ml-auto rounded-full bg-white p-1">
+            <SmilingFace emotion={emotion} className="h-9 w-9" />
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-[28px] border-2 border-black bg-white p-4 shadow-[6px_6px_0_#111]">
+        <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em]">
+          Escolha a emoção
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {EMOTION_LIST.map((item) => (
+            <motion.button
+              key={item.id}
+              type="button"
+              onClick={() => setEmotion(item.id)}
+              whileTap={{ scale: 0.96 }}
+              className={cn(
+                "rounded-2xl border-2 border-black px-2 py-2 text-xs font-extrabold",
+                emotion === item.id ? "shadow-[3px_3px_0_#111]" : "opacity-80",
+              )}
+              style={{
+                background: item.color,
+                color: item.ink,
+              }}
+            >
+              {item.label}
+            </motion.button>
+          ))}
+        </div>
+      </section>
+
+      <motion.section
+        layout
+        className="rounded-[28px] border-2 border-black p-4 shadow-[6px_6px_0_#111]"
+        animate={{ backgroundColor: meta.color, color: meta.ink }}
+        transition={{ duration: 0.35 }}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <SmilingFace emotion={emotion} className="h-9 w-9" ink={meta.ink} />
+            <div>
+              <p className="text-sm font-extrabold">{meta.label}</p>
+              <p className="text-[11px] font-semibold opacity-70">
+                {meta.description}
+              </p>
+            </div>
+          </div>
+          <span className="text-xs font-bold">{remaining}</span>
+        </div>
+
+        <textarea
+          value={interim ? `${text}${text ? " " : ""}${interim}` : text}
+          onChange={(event) => setText(event.target.value.slice(0, MAX_CHARS))}
+          placeholder="Escreva o verso, a frase, o quase-dito..."
+          className="min-h-[160px] w-full resize-none rounded-[22px] border-2 border-black/20 bg-white/80 p-3 font-serif text-lg leading-snug text-black outline-none"
+        />
+
+        <div className="mt-3">
+          <VoiceCapture onTranscript={handleTranscript} />
+        </div>
+
+        <div className="mt-4 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAnonymous((value) => !value)}
+            className={cn(
+              "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
+              anonymous ? "bg-black text-white" : "bg-white text-black",
+            )}
+          >
+            {anonymous ? "Anônimo" : "Assinar"}
+          </button>
+          {!anonymous ? (
+            <input
+              value={author}
+              onChange={(event) => setAuthor(event.target.value)}
+              placeholder="@autor"
+              className="h-9 flex-1 rounded-full border-2 border-black bg-white px-3 text-sm text-black outline-none"
+            />
+          ) : null}
+        </div>
+
+        <div className="mt-4">
+          <MagneticButton onClick={handlePublish} disabled={!canPublish}>
+            Publicar no mural
+          </MagneticButton>
+        </div>
+      </motion.section>
+
+      {published ? (
+        <section className="rounded-[28px] border-2 border-black bg-white p-4">
+          <p className="text-sm font-bold">Verso publicado. O mural abriu.</p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Quer levar esse sorriso para os Stories?
+          </p>
+          <button
+            type="button"
+            onClick={() => openStory(published)}
+            className="mt-3 inline-flex h-11 items-center rounded-full bg-black px-4 text-sm font-bold text-white"
+          >
+            Gerar Card para Stories
+          </button>
+        </section>
+      ) : null}
+    </div>
+  );
+}

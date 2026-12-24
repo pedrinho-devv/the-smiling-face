@@ -1,0 +1,92 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AppHeader } from "@/components/app-header";
+import { PoemActions } from "@/components/poem-actions";
+import { Input } from "@/components/ui/input";
+import { useApp } from "@/components/app-provider";
+import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
+import { searchPoems } from "@/lib/search";
+import type { EmotionId } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+export function BuscarScreen() {
+  const { poems } = useApp();
+  const [text, setText] = useState("");
+  const [emotion, setEmotion] = useState<EmotionId | "todas">("todas");
+
+  const results = useMemo(
+    () => searchPoems(poems, { text, emotion }),
+    [poems, text, emotion],
+  );
+
+  return (
+    <div>
+      <AppHeader title="Buscar" kicker="busca instantânea" />
+      <Input
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="poema, autor, emoção..."
+        aria-label="Buscar versos"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setEmotion("todas")}
+          className={cn(
+            "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
+            emotion === "todas" ? "bg-black text-white" : "bg-white",
+          )}
+        >
+          Todas
+        </button>
+        {EMOTION_LIST.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setEmotion(item.id)}
+            className={cn(
+              "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
+              emotion === item.id ? "shadow-[2px_2px_0_#111]" : "",
+            )}
+            style={{ background: item.color, color: item.ink }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <p className="mt-4 text-xs font-semibold text-neutral-500">
+        {results.length} {results.length === 1 ? "resultado" : "resultados"}
+      </p>
+
+      <div className="mt-3 space-y-3">
+        {results.map((poem) => {
+          const meta = EMOTIONS[poem.emotion];
+          return (
+            <article
+              key={poem.id}
+              className="rounded-[22px] border-2 border-black bg-white p-4"
+            >
+              <span
+                className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                style={{ background: meta.color, color: meta.ink }}
+              >
+                {meta.label}
+              </span>
+              <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
+                {poem.text}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-neutral-500">
+                {poem.author}
+              </p>
+              <div className="mt-3">
+                <PoemActions poem={poem} />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
