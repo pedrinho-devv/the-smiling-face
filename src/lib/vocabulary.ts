@@ -21,6 +21,7 @@ export const VOCAB = {
   cadernoDe: (handle: string) => `Caderno de @${handle}`,
   criarConta: "Criar conta",
   entrar: "Entrar",
+  continuarComGoogle: "Continuar com Google",
   sair: "Sair",
   todos: "Todos",
   noVaral: "No Varal",

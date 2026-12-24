@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Sparkles, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { AuthCard } from "@/components/auth-card";
+import { CadernoAuthNotice } from "@/components/caderno-auth-notice";
 import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
@@ -26,102 +27,111 @@ export function CadernoScreen() {
     return myPoems;
   }, [filter, myPoems]);
 
-  if (!user) {
-    return (
-      <div>
-        <AppHeader title={VOCAB.caderno} kicker="sua conta poética" />
-        <AuthCard />
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-5">
-      <AppHeader title={VOCAB.caderno} kicker={`@${user.handle}`} />
-      <ProfileEditor
-        key={user.id}
-        user={user}
-        onSave={updateProfile}
-        onLogout={logout}
+    <div className={user ? "space-y-5" : "space-y-4"}>
+      <AppHeader
+        title={VOCAB.caderno}
+        kicker={user ? `@${user.handle}` : "sua conta poética"}
       />
+      <CadernoNoticeSlot />
+      {!user ? (
+        <AuthCard />
+      ) : (
+        <>
+          <ProfileEditor
+            key={user.id}
+            user={user}
+            onSave={updateProfile}
+            onLogout={logout}
+          />
 
-      <div className="grid grid-cols-3 gap-2 rounded-full border-2 border-black bg-white p-1">
-        {(
-          [
-            ["todos", VOCAB.todos],
-            ["varal", VOCAB.noVaral],
-            ["privado", VOCAB.soPraMim],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setFilter(id)}
-            className={cn(
-              "h-10 rounded-full text-[11px] font-extrabold",
-              filter === id ? "bg-black text-white" : "text-black",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <div className="space-y-3">
-        {visible.length === 0 ? (
-          <p className="text-sm text-neutral-600">Nenhum verso nesse filtro ainda.</p>
-        ) : (
-          visible.map((poem) => {
-            const meta = EMOTIONS[poem.emotion];
-            return (
-              <article
-                key={poem.id}
-                className="rounded-[22px] border-2 border-black bg-white p-4"
+          <div className="grid grid-cols-3 gap-2 rounded-full border-2 border-black bg-white p-1">
+            {(
+              [
+                ["todos", VOCAB.todos],
+                ["varal", VOCAB.noVaral],
+                ["privado", VOCAB.soPraMim],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setFilter(id)}
+                className={cn(
+                  "h-10 rounded-full text-[11px] font-extrabold",
+                  filter === id ? "bg-black text-white" : "text-black",
+                )}
               >
-                <span
-                  className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
-                  style={{ background: meta.color, color: meta.ink }}
-                >
-                  {meta.label}
-                </span>
-                <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
-                  {poem.text}
-                </p>
-                <p className="mt-2 text-xs font-semibold text-neutral-500">
-                  {poem.isPublic ? VOCAB.abertoNoVaral : VOCAB.soPraMim} ·{" "}
-                  {formatRelativeTime(poem.createdAt)}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void setVisibility(poem.id, !poem.isPublic)}
-                    className="inline-flex h-9 items-center rounded-full border-2 border-black bg-[#FFD400] px-3 text-xs font-bold"
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="space-y-3">
+            {visible.length === 0 ? (
+              <p className="text-sm text-neutral-600">Nenhum verso nesse filtro ainda.</p>
+            ) : (
+              visible.map((poem) => {
+                const meta = EMOTIONS[poem.emotion];
+                return (
+                  <article
+                    key={poem.id}
+                    className="rounded-[22px] border-2 border-black bg-white p-4"
                   >
-                    {poem.isPublic ? VOCAB.tornarPrivado : VOCAB.soltarNoVaral}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openStory(poem)}
-                    className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {VOCAB.story}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void deletePoem(poem.id)}
-                    className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {VOCAB.apagar}
-                  </button>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </div>
+                    <span
+                      className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                      style={{ background: meta.color, color: meta.ink }}
+                    >
+                      {meta.label}
+                    </span>
+                    <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
+                      {poem.text}
+                    </p>
+                    <p className="mt-2 text-xs font-semibold text-neutral-500">
+                      {poem.isPublic ? VOCAB.abertoNoVaral : VOCAB.soPraMim} ·{" "}
+                      {formatRelativeTime(poem.createdAt)}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void setVisibility(poem.id, !poem.isPublic)}
+                        className="inline-flex h-9 items-center rounded-full border-2 border-black bg-[#FFD400] px-3 text-xs font-bold"
+                      >
+                        {poem.isPublic ? VOCAB.tornarPrivado : VOCAB.soltarNoVaral}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openStory(poem)}
+                        className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        {VOCAB.story}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void deletePoem(poem.id)}
+                        className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {VOCAB.apagar}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function CadernoNoticeSlot() {
+  return (
+    <Suspense fallback={null}>
+      <CadernoAuthNotice />
+    </Suspense>
   );
 }
 
