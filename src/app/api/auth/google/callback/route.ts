@@ -10,6 +10,7 @@ import {
   exchangeGoogleCode,
   fetchGoogleProfile,
   findOrCreateGoogleUser,
+  findUserByGoogleSub,
   getRequestOrigin,
   googleAuthConfigured,
   googleRedirectUri,
@@ -17,6 +18,7 @@ import {
   googleStateCookieOptions,
   statesMatch,
 } from "@/lib/google-auth";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -54,7 +56,21 @@ export async function GET(request: Request) {
       redirectUri: googleRedirectUri(origin),
     });
     const profile = await fetchGoogleProfile(accessToken);
-    const user = await findOrCreateGoogleUser(profile);
+    const existing = await findUserByGoogleSub(profile.sub);
+    if (!existing) {
+      const settings = await getSiteSettings();
+      if (!settings.allowRegistrations) {
+        const closed = NextResponse.redirect(
+          new URL("/caderno?auth_error=registrations_closed", origin),
+        );
+        closed.cookies.set(GOOGLE_STATE_COOKIE, "", {
+          ...googleStateCookieOptions(),
+          maxAge: 0,
+        });
+        return closed;
+      }
+    }
+    const user = existing ?? (await findOrCreateGoogleUser(profile));
     const token = await createSession(user.id);
 
     const response = NextResponse.redirect(new URL("/caderno?welcome=google", origin));

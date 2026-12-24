@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -28,7 +29,8 @@ import {
   toggleSaveInStore,
   updateProfileInStore,
 } from "@/lib/client-store";
-import type { AppStore, EmotionId, Poem, PublicUser, WhisperId } from "@/lib/types";
+import { DEFAULT_PUBLIC_SETTINGS, fetchSiteSettings } from "@/lib/api";
+import type { AppStore, EmotionId, Poem, PublicUser, SiteSettings, WhisperId } from "@/lib/types";
 
 type AppContextValue = {
   ready: boolean;
@@ -40,6 +42,7 @@ type AppContextValue = {
   muralUnlocked: boolean;
   handle: string;
   user: PublicUser | null;
+  settings: SiteSettings;
   setHandle: (handle: string) => void;
   publishPoem: (input: {
     text: string;
@@ -83,9 +86,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => true,
     () => false,
   );
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_PUBLIC_SETTINGS);
 
   useEffect(() => {
     void hydrateRemoteStore();
+    void fetchSiteSettings()
+      .then(setSettings)
+      .catch(() => setSettings(DEFAULT_PUBLIC_SETTINGS));
   }, []);
 
   const publishPoem = useCallback(
@@ -136,6 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       muralUnlocked: store.muralUnlocked,
       handle: user?.handle ?? store.handle,
       user,
+      settings,
       setHandle,
       publishPoem,
       toggleSave,
@@ -153,6 +161,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ready,
       store,
       user,
+      settings,
       publicPoems,
       myPoems,
       setHandle,

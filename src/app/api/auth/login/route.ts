@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   createSession,
+  findUserByEmail,
   findUserByHandle,
   getVerseCounts,
   isGooglePasswordHash,
+  looksLikeEmail,
   normalizeHandle,
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -22,16 +24,18 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { handle?: string; password?: string };
+  let body: { handle?: string; email?: string; password?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
   }
 
-  const handle = normalizeHandle(body.handle ?? "");
+  const identifier = (body.email ?? body.handle ?? "").trim();
   const password = body.password ?? "";
-  const user = await findUserByHandle(handle);
+  const user = looksLikeEmail(identifier)
+    ? await findUserByEmail(identifier)
+    : await findUserByHandle(normalizeHandle(identifier));
   if (user && (isGooglePasswordHash(user.password_hash) || user.google_sub)) {
     return NextResponse.json({ error: "Essa conta usa login com Google" }, { status: 401 });
   }
