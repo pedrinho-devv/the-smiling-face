@@ -10,6 +10,7 @@ import {
   exchangeGoogleCode,
   fetchGoogleProfile,
   findOrCreateGoogleUser,
+  findUserByGoogleSub,
   getRequestOrigin,
   googleAuthConfigured,
   googleNextPath,
@@ -20,6 +21,7 @@ import {
   statesMatch,
 } from "@/lib/google-auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -76,7 +78,18 @@ export async function GET(request: Request) {
       redirectUri: googleRedirectUri(origin),
     });
     const profile = await fetchGoogleProfile(tokens.accessToken, tokens.idToken);
-    const user = await findOrCreateGoogleUser(profile);
+    const existing = await findUserByGoogleSub(profile.sub);
+    if (!existing) {
+      const settings = await getSiteSettings();
+      if (!settings.allowRegistrations) {
+        const closed = NextResponse.redirect(
+          new URL("/caderno?auth_error=registrations_closed", origin),
+        );
+        clearOauthCookies(closed);
+        return closed;
+      }
+    }
+    const user = existing ?? (await findOrCreateGoogleUser(profile));
     const token = await createSession(user.id);
 
     const welcome = nextPath.includes("?")

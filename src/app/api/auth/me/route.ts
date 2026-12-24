@@ -112,7 +112,7 @@ export async function PATCH(request: Request) {
           avatar_color = ${avatarColor},
           avatar_url = ${avatarUrl}
         WHERE id = ${current.id}
-        RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at
+        RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at, is_admin
       `,
       sql`
         UPDATE verses
@@ -129,6 +129,7 @@ export async function PATCH(request: Request) {
       avatar_color: string;
       avatar_url: string | null;
       created_at: string | Date;
+      is_admin: boolean;
     };
 
     const counts = await getVerseCounts(current.id);

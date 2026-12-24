@@ -24,6 +24,7 @@ import {
   rejectCrossOrigin,
 } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,11 @@ export async function POST(request: Request) {
     return jsonError("Banco indisponível.", 503, { fallback: true });
   }
   await ensureUserSchema();
+
+  const settings = await getSiteSettings();
+  if (!settings.allowRegistrations) {
+    return jsonError("Os cadastros estão fechados no momento.", 403);
+  }
 
   const parsed = await readJsonObject(request);
   if (!parsed.ok) return jsonError(parsed.error, 400);
@@ -104,6 +110,7 @@ export async function POST(request: Request) {
       avatar_color: avatarColor,
       avatar_url: null,
       created_at: new Date(),
+      is_admin: false,
     },
     counts,
   );

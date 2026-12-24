@@ -6,7 +6,7 @@ import {
 } from "node:crypto";
 import { cookies } from "next/headers";
 import { sanitizeAvatarUrl } from "@/lib/avatar";
-import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
+import { ensureAdminSchema, ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
 import type { PublicUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "tsf_session";
@@ -42,6 +42,7 @@ type UserRow = {
   created_at: string | Date;
   google_sub?: string | null;
   email?: string | null;
+  is_admin?: boolean | null;
 };
 
 export const GOOGLE_PASSWORD_PREFIX = "google_oauth:";
@@ -175,6 +176,7 @@ export function toPublicUser(
     createdAt: toIso(row.created_at),
     publicVerseCount: counts.publicVerseCount,
     privateVerseCount: counts.privateVerseCount,
+    isAdmin: Boolean(row.is_admin),
   };
 }
 
@@ -207,8 +209,9 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!isSessionToken(token)) return null;
 
+  await ensureAdminSchema();
   const rows = await sql`
-    SELECT u.id, u.handle, u.display_name, u.bio, u.avatar_color, u.avatar_url, u.created_at
+    SELECT u.id, u.handle, u.display_name, u.bio, u.avatar_color, u.avatar_url, u.created_at, u.is_admin
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.id = ${hashToken(token)}
@@ -240,10 +243,49 @@ export async function findUserByHandle(handle: string) {
   const sql = getSql();
   if (!sql) return null;
   await ensureUserSchema();
+  await ensureAdminSchema();
   const rows = await sql`
-    SELECT id, handle, display_name, bio, avatar_color, avatar_url, password_hash, created_at, google_sub, email
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, password_hash, created_at, google_sub, email, is_admin
     FROM users
     WHERE handle = ${handle}
+    LIMIT 1
+  `;
+  return (rows[0] as UserRow | undefined) ?? null;
+}
+
+export function looksLikeEmail(value: string) {
+  const trimmed = value.trim();
+  return trimmed.includes("@") && trimmed.includes(".") && !trimmed.startsWith("@");
+}
+
+export async function findUserByEmail(email: string) {
+  const sql = getSql();
+  if (!sql) return null;
+  await ensureUserSchema();
+  await ensureAdminSchema();
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const rows = await sql`
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, password_hash, created_at, google_sub, email, is_admin
+    FROM users
+    WHERE LOWER(email) = ${normalized}
+    LIMIT 1
+  `;
+  return (rows[0] as UserRow | undefined) ?? null;
+}
+
+export async function findAdminByEmail(email: string) {
+  const sql = getSql();
+  if (!sql) return null;
+  await ensureUserSchema();
+  await ensureAdminSchema();
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return null;
+  const rows = await sql`
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, password_hash, created_at, google_sub, email, is_admin
+    FROM users
+    WHERE LOWER(email) = ${normalized}
+      AND is_admin = true
     LIMIT 1
   `;
   return (rows[0] as UserRow | undefined) ?? null;

@@ -16,6 +16,7 @@ import {
   rejectCrossOrigin,
 } from "@/lib/http";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getSiteSettings } from "@/lib/site-settings";
 import type { VerseScope } from "@/lib/types";
 import { dbEmotion, listVerses, mapVerse, withAuthorProfile, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
@@ -111,13 +112,25 @@ export async function POST(request: Request) {
     return jsonError("Para guardar na gaveta, abra seu Meu Caderno. Leva 5 segundos.", 401);
   }
 
+  const settings = await getSiteSettings();
+  const willBeAnonymous = isAnonymous || !user;
+  if (!settings.allowAnonymous && willBeAnonymous) {
+    return NextResponse.json(
+      {
+        error:
+          "Versos anônimos estão desativados no momento. Entre no Meu Caderno para assinar o seu.",
+      },
+      { status: 403 },
+    );
+  }
+
   const sql = getSql();
   if (!sql) {
     return jsonError("Banco indisponível.", 503, { fallback: true });
   }
 
   const id = randomUUID();
-  const authorHandle = isAnonymous ? null : user?.handle ?? null;
+  const authorHandle = willBeAnonymous ? null : user?.handle ?? null;
   const rows = (await sql`
     INSERT INTO verses (
       id, user_id, author_handle, is_anonymous, is_public, emotion, prompt_text, content
@@ -125,7 +138,7 @@ export async function POST(request: Request) {
       ${id},
       ${user?.id ?? null},
       ${authorHandle},
-      ${isAnonymous || !user},
+      ${willBeAnonymous},
       ${isPublic},
       ${emotion},
       ${promptText},

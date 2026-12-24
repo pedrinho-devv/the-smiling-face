@@ -1,4 +1,13 @@
-import type { Poem, PublicUser, ReactionKind, VerseScope } from "@/lib/types";
+import type { Poem, PublicUser, ReactionKind, SiteSettings, VerseScope } from "@/lib/types";
+
+export const DEFAULT_PUBLIC_SETTINGS: SiteSettings = {
+  customDailyPrompt: "",
+  announcementBanner: "",
+  allowRegistrations: true,
+  allowAnonymous: true,
+  maintenanceMode: false,
+  maintenanceMessage: "O site está em manutenção. Volte daqui a pouco.",
+};
 
 async function parseJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
@@ -7,6 +16,12 @@ async function parseJson<T>(response: Response): Promise<T> {
 export async function fetchMe() {
   const response = await fetch("/api/auth/me", { credentials: "include" });
   return parseJson<{ user: PublicUser | null; fallback?: boolean }>(response);
+}
+
+export async function fetchSiteSettings() {
+  const response = await fetch("/api/settings", { credentials: "include" });
+  const data = await parseJson<{ settings?: SiteSettings; fallback?: boolean }>(response);
+  return data.settings ?? DEFAULT_PUBLIC_SETTINGS;
 }
 
 export async function fetchVerses(scope: VerseScope) {

@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   createSession,
+  findUserByEmail,
   findUserByHandle,
   getVerseCounts,
   isGooglePasswordHash,
+  looksLikeEmail,
   MAX_PASSWORD_LENGTH,
   normalizeHandle,
   SESSION_COOKIE,
@@ -34,14 +36,16 @@ export async function POST(request: Request) {
   const parsed = await readJsonObject(request);
   if (!parsed.ok) return jsonError(parsed.error, 400);
 
-  const handleRaw = asTrimmedString(parsed.body.handle, 40);
+  const identifier =
+    asTrimmedString(parsed.body.email, 120) || asTrimmedString(parsed.body.handle, 120);
   const password = typeof parsed.body.password === "string" ? parsed.body.password : null;
-  if (!handleRaw || password === null || password.length > MAX_PASSWORD_LENGTH) {
+  if (!identifier || password === null || password.length > MAX_PASSWORD_LENGTH) {
     return jsonError("Handle ou senha não combinam.", 401);
   }
 
-  const handle = normalizeHandle(handleRaw);
-  const user = await findUserByHandle(handle);
+  const user = looksLikeEmail(identifier)
+    ? await findUserByEmail(identifier)
+    : await findUserByHandle(normalizeHandle(identifier));
   const passwordOk = verifyPasswordAgainstUser(password, user?.password_hash);
   if (!user || isGooglePasswordHash(user.password_hash) || user.google_sub || !passwordOk) {
     return jsonError("Handle ou senha não combinam.", 401);
@@ -59,6 +63,7 @@ export async function POST(request: Request) {
         avatar_color: user.avatar_color,
         avatar_url: user.avatar_url,
         created_at: user.created_at,
+        is_admin: user.is_admin,
       },
       counts,
     ),
