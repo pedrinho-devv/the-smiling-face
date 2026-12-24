@@ -14,7 +14,10 @@ export function VaralScreen() {
 
   return (
     <div>
-      <AppHeader title={VOCAB.varal} kicker={`${publicPoems.length} versos abertos`} />
+      <AppHeader
+        title={VOCAB.varal}
+        kicker={`${publicPoems.length} ${publicPoems.length === 1 ? "verso aberto" : "versos abertos"}`}
+      />
       {!ready ? (
         <p className="text-sm text-neutral-500">Abrindo o varal...</p>
       ) : publicPoems.length === 0 ? (
