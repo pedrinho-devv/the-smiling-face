@@ -1,6 +1,6 @@
 # the smiling face
 
-Diário coletivo de escrita poética em português do Brasil. Escreva o verso do dia, escolha uma emoção, dite com a voz e leve o poema para os Stories.
+Rede social de versos em português do Brasil. Escreva o verso do dia, escolha uma emoção, dite com a voz, solte no **Varal** ou guarde na **Gaveta**, e leve o poema para os Stories.
 
 ## Como rodar
 
@@ -9,18 +9,31 @@ npm install
 npm run dev
 ```
 
-Abra [http://localhost:3000](http://localhost:3000). Não é preciso configurar variáveis de ambiente: os versos iniciais e o `localStorage` já deixam o app vivo.
+Abra [http://localhost:3000](http://localhost:3000).
 
-## O que tem no MVP
+Com `DATABASE_URL` (Neon Postgres), o app usa contas, sessões e versos no banco. Sem essa variável, o `next build` e as prévias locais continuam funcionando com os versos iniciais e o `localStorage`.
 
-- **Hoje** — prompt poético do dia, seletor de 6 emoções, editor e Captador de Voz (`pt-BR`)
-- **Pastas** — pastas táteis coloridas por emoção
-- **Mural** — feed coletivo em bolhas, liberado depois da primeira publicação
-- **Buscar** — busca fuzzy com Fuse.js, pronta para trocar por Typesense
-- **Stories** — prévia 9:16 e PNG real 1080×1920 em três templates
+## Vocabulário
+
+Os termos da interface ficam em `src/lib/vocabulary.ts`:
+
+- **Sorrir** no lugar de curtir
+- **Varal** no lugar de mural
+- **Gavetas** no lugar de pastas
+- **Soltar no Varal** / **Guardar na Gaveta**
+- **Aberto no Varal** / **Só pra mim**
+- **Bilhetes**: me tocou, senti igual, guardei
+- **Meu Caderno** no lugar de perfil/conta
+
+## O que tem
+
+- **Hoje** — prompt poético, 6 emoções, editor, Captador de Voz (`pt-BR`) e visibilidade
+- **Gavetas** — gavetas táteis coloridas, incluindo versos privados de quem está logado
+- **Varal** — feed coletivo em bolhas, com Sorrir, Bilhetes e Story
+- **Buscar** — busca fuzzy com Fuse.js
+- **Meu Caderno** — criar conta, entrar, editar perfil, filtrar e mudar visibilidade
+- **Stories** — prévia 9:16 e PNG real 1080×1920
 
 ## Stack
 
-Next.js (App Router), TypeScript, Tailwind CSS, shadcn/ui, Motion, GSAP, Lenis e Fuse.js.
-
-A persistência atual é local. A camada de dados em `src/lib/storage.ts` e a busca em `src/lib/search.ts` estão isoladas para uma futura integração com Supabase e Typesense.
+Next.js (App Router), TypeScript, Tailwind CSS, Neon Postgres (`@neondatabase/serverless`), Motion, GSAP, Lenis e Fuse.js.

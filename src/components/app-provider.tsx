@@ -4,37 +4,60 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
 import {
+  deletePoemInStore,
   getServerStoreSnapshot,
+  getServerUserSnapshot,
   getStoreSnapshot,
+  getUserSnapshot,
+  hydrateRemoteStore,
+  loginInStore,
+  logoutInStore,
   publishPoemToStore,
   reactInStore,
+  registerInStore,
   setHandleInStore,
+  setVisibilityInStore,
+  smileInStore,
   subscribeStore,
   toggleSaveInStore,
+  updateProfileInStore,
 } from "@/lib/client-store";
-import type { AppStore, EmotionId, Poem, WhisperId } from "@/lib/types";
+import type { AppStore, EmotionId, Poem, PublicUser, WhisperId } from "@/lib/types";
 
 type AppContextValue = {
   ready: boolean;
   store: AppStore;
   poems: Poem[];
+  publicPoems: Poem[];
+  myPoems: Poem[];
   savedIds: string[];
   muralUnlocked: boolean;
   handle: string;
+  user: PublicUser | null;
   setHandle: (handle: string) => void;
   publishPoem: (input: {
     text: string;
     author: string;
     emotion: EmotionId;
     prompt?: string;
-  }) => Poem;
+    isPublic: boolean;
+    isAnonymous: boolean;
+  }) => Promise<{ poem?: Poem; error?: string; needsAuth?: boolean }>;
   toggleSave: (id: string) => void;
   react: (id: string, whisper: WhisperId) => void;
+  smile: (id: string) => void;
+  setVisibility: (id: string, isPublic: boolean) => Promise<{ ok?: boolean; error?: string }>;
+  deletePoem: (id: string) => Promise<{ ok?: boolean; error?: string }>;
+  register: typeof registerInStore;
+  login: typeof loginInStore;
+  logout: () => Promise<void>;
+  updateProfile: typeof updateProfileInStore;
   myWhispers: Record<string, WhisperId[]>;
 };
 
@@ -50,11 +73,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     getStoreSnapshot,
     getServerStoreSnapshot,
   );
+  const user = useSyncExternalStore(
+    subscribeStore,
+    getUserSnapshot,
+    getServerUserSnapshot,
+  );
   const ready = useSyncExternalStore(
     subscribeReady,
     () => true,
     () => false,
   );
+
+  useEffect(() => {
+    void hydrateRemoteStore();
+  }, []);
 
   const publishPoem = useCallback(
     (input: {
@@ -62,37 +94,73 @@ export function AppProvider({ children }: { children: ReactNode }) {
       author: string;
       emotion: EmotionId;
       prompt?: string;
+      isPublic: boolean;
+      isAnonymous: boolean;
     }) => publishPoemToStore(input),
     [],
   );
 
   const toggleSave = useCallback((id: string) => {
-    toggleSaveInStore(id);
+    void toggleSaveInStore(id);
   }, []);
 
   const react = useCallback((id: string, whisper: WhisperId) => {
-    reactInStore(id, whisper);
+    void reactInStore(id, whisper);
+  }, []);
+
+  const smile = useCallback((id: string) => {
+    void smileInStore(id);
   }, []);
 
   const setHandle = useCallback((handle: string) => {
     setHandleInStore(handle);
   }, []);
 
+  const publicPoems = useMemo(
+    () => store.poems.filter((poem) => poem.isPublic),
+    [store.poems],
+  );
+  const myPoems = useMemo(
+    () => store.poems.filter((poem) => poem.isMine),
+    [store.poems],
+  );
+
   const value = useMemo<AppContextValue>(
     () => ({
       ready,
       store,
       poems: store.poems,
+      publicPoems,
+      myPoems,
       savedIds: store.savedIds,
       muralUnlocked: store.muralUnlocked,
-      handle: store.handle,
+      handle: user?.handle ?? store.handle,
+      user,
       setHandle,
       publishPoem,
       toggleSave,
       react,
+      smile,
+      setVisibility: setVisibilityInStore,
+      deletePoem: deletePoemInStore,
+      register: registerInStore,
+      login: loginInStore,
+      logout: logoutInStore,
+      updateProfile: updateProfileInStore,
       myWhispers: store.myWhispers,
     }),
-    [ready, store, setHandle, publishPoem, toggleSave, react],
+    [
+      ready,
+      store,
+      user,
+      publicPoems,
+      myPoems,
+      setHandle,
+      publishPoem,
+      toggleSave,
+      react,
+      smile,
+    ],
   );
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

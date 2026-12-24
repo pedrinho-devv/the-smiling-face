@@ -42,7 +42,7 @@ export function MagneticButton({
       }}
       whileTap={{ scale: 0.97 }}
       className={cn(
-        "inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-sm font-bold tracking-wide text-white disabled:opacity-55",
+        "inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-black px-6 text-sm font-bold tracking-wide text-white disabled:bg-black/80 disabled:text-white",
         className,
       )}
     >

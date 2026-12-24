@@ -1,0 +1,210 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Sparkles, Trash2 } from "lucide-react";
+import { AppHeader } from "@/components/app-header";
+import { AuthCard } from "@/components/auth-card";
+import { SmilingFace } from "@/components/smiling-face";
+import { Input } from "@/components/ui/input";
+import { useApp } from "@/components/app-provider";
+import { useStory } from "@/components/story-provider";
+import { AVATAR_COLORS, EMOTIONS } from "@/lib/emotions";
+import { formatRelativeTime } from "@/lib/relative-time";
+import { VOCAB } from "@/lib/vocabulary";
+import { cn } from "@/lib/utils";
+
+type Filter = "todos" | "varal" | "privado";
+
+export function CadernoScreen() {
+  const { user, myPoems, logout, updateProfile, setVisibility, deletePoem } =
+    useApp();
+  const { openStory } = useStory();
+  const [filter, setFilter] = useState<Filter>("todos");
+  const visible = useMemo(() => {
+    if (filter === "varal") return myPoems.filter((poem) => poem.isPublic);
+    if (filter === "privado") return myPoems.filter((poem) => !poem.isPublic);
+    return myPoems;
+  }, [filter, myPoems]);
+
+  if (!user) {
+    return (
+      <div>
+        <AppHeader title={VOCAB.caderno} kicker="sua conta poética" />
+        <AuthCard />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <AppHeader title={VOCAB.caderno} kicker={`@${user.handle}`} />
+      <ProfileEditor
+        key={user.id}
+        user={user}
+        onSave={updateProfile}
+        onLogout={logout}
+      />
+
+      <div className="grid grid-cols-3 gap-2 rounded-full border-2 border-black bg-white p-1">
+        {(
+          [
+            ["todos", VOCAB.todos],
+            ["varal", VOCAB.noVaral],
+            ["privado", VOCAB.soPraMim],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setFilter(id)}
+            className={cn(
+              "h-10 rounded-full text-[11px] font-extrabold",
+              filter === id ? "bg-black text-white" : "text-black",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-3">
+        {visible.length === 0 ? (
+          <p className="text-sm text-neutral-600">Nenhum verso nesse filtro ainda.</p>
+        ) : (
+          visible.map((poem) => {
+            const meta = EMOTIONS[poem.emotion];
+            return (
+              <article
+                key={poem.id}
+                className="rounded-[22px] border-2 border-black bg-white p-4"
+              >
+                <span
+                  className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                  style={{ background: meta.color, color: meta.ink }}
+                >
+                  {meta.label}
+                </span>
+                <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
+                  {poem.text}
+                </p>
+                <p className="mt-2 text-xs font-semibold text-neutral-500">
+                  {poem.isPublic ? VOCAB.abertoNoVaral : VOCAB.soPraMim} ·{" "}
+                  {formatRelativeTime(poem.createdAt)}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void setVisibility(poem.id, !poem.isPublic)}
+                    className="inline-flex h-9 items-center rounded-full border-2 border-black bg-[#FFD400] px-3 text-xs font-bold"
+                  >
+                    {poem.isPublic ? VOCAB.tornarPrivado : VOCAB.soltarNoVaral}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openStory(poem)}
+                    className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {VOCAB.story}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void deletePoem(poem.id)}
+                    className="inline-flex h-9 items-center gap-1 rounded-full border-2 border-black bg-white px-3 text-xs font-bold"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {VOCAB.apagar}
+                  </button>
+                </div>
+              </article>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProfileEditor({
+  user,
+  onSave,
+  onLogout,
+}: {
+  user: NonNullable<ReturnType<typeof useApp>["user"]>;
+  onSave: ReturnType<typeof useApp>["updateProfile"];
+  onLogout: ReturnType<typeof useApp>["logout"];
+}) {
+  const [bio, setBio] = useState(user.bio);
+  const [displayName, setDisplayName] = useState(user.displayName);
+  const [saving, setSaving] = useState(false);
+
+  async function saveProfile(nextColor?: string) {
+    setSaving(true);
+    await onSave({
+      displayName,
+      bio,
+      avatarColor: nextColor ?? user.avatarColor,
+    });
+    setSaving(false);
+  }
+
+  return (
+    <section className="rounded-[28px] border-2 border-black bg-white p-4 shadow-[6px_6px_0_#111]">
+      <div className="flex items-start gap-3">
+        <div
+          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-black"
+          style={{ background: user.avatarColor }}
+        >
+          <SmilingFace className="h-10 w-10" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <Input
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            aria-label="Nome"
+          />
+          <p className="mt-2 text-xs font-semibold text-neutral-500">
+            {user.publicVerseCount} no varal · {user.privateVerseCount} só pra mim
+          </p>
+        </div>
+      </div>
+      <textarea
+        value={bio}
+        onChange={(event) => setBio(event.target.value.slice(0, 160))}
+        placeholder="Uma bio curta"
+        className="mt-3 min-h-[72px] w-full resize-none rounded-[18px] border-2 border-black bg-[#FAF7F2] p-3 text-sm outline-none"
+      />
+      <div className="mt-3 flex flex-wrap gap-2">
+        {AVATAR_COLORS.map((color) => (
+          <button
+            key={color}
+            type="button"
+            aria-label={`Cor ${color}`}
+            onClick={() => void saveProfile(color)}
+            className={cn(
+              "h-8 w-8 rounded-full border-2 border-black",
+              user.avatarColor === color ? "shadow-[3px_3px_0_#111]" : "",
+            )}
+            style={{ background: color }}
+          />
+        ))}
+      </div>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={() => void saveProfile()}
+          className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-black text-sm font-bold text-white"
+        >
+          {saving ? "Guardando..." : "Guardar perfil"}
+        </button>
+        <button
+          type="button"
+          onClick={() => void onLogout()}
+          className="inline-flex h-11 items-center justify-center rounded-full border-2 border-black bg-white px-4 text-sm font-bold"
+        >
+          {VOCAB.sair}
+        </button>
+      </div>
+    </section>
+  );
+}

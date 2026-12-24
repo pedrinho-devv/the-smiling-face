@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import {
+  createSession,
+  findUserByHandle,
+  getVerseCounts,
+  normalizeHandle,
+  SESSION_COOKIE,
+  sessionCookieOptions,
+  toPublicUser,
+  verifyPassword,
+} from "@/lib/auth";
+import { hasDatabase } from "@/lib/db";
+
+export const runtime = "nodejs";
+
+export async function POST(request: Request) {
+  if (!hasDatabase()) {
+    return NextResponse.json(
+      { error: "As contas precisam do banco. Por agora, o caderno local continua aberto.", fallback: true },
+      { status: 503 },
+    );
+  }
+
+  let body: { handle?: string; password?: string };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
+  }
+
+  const handle = normalizeHandle(body.handle ?? "");
+  const password = body.password ?? "";
+  const user = await findUserByHandle(handle);
+  if (!user || !verifyPassword(password, user.password_hash)) {
+    return NextResponse.json({ error: "Handle ou senha não combinam." }, { status: 401 });
+  }
+
+  const token = await createSession(user.id);
+  const counts = await getVerseCounts(user.id);
+  const response = NextResponse.json({ user: toPublicUser(user, counts) });
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  return response;
+}

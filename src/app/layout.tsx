@@ -21,7 +21,7 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   title: "the smiling face",
   description:
-    "Diário coletivo de escrita poética, voz e cards coloridos para Stories.",
+    "Rede social de versos: solte no varal, guarde na gaveta e sorria junto.",
 };
 
 export default function RootLayout({

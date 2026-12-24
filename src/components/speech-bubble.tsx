@@ -6,26 +6,23 @@ import { PoemActions } from "@/components/poem-actions";
 import { useApp } from "@/components/app-provider";
 import { EMOTIONS } from "@/lib/emotions";
 import { formatRelativeTime } from "@/lib/relative-time";
-import type { Poem, WhisperId } from "@/lib/types";
+import type { Poem } from "@/lib/types";
+import { BILHETES, VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
-
-const WHISPERS: { id: WhisperId; label: string }[] = [
-  { id: "me-tocou", label: "me tocou" },
-  { id: "senti-igual", label: "senti igual" },
-  { id: "guardei", label: "guardei" },
-];
 
 export function SpeechBubble({
   poem,
   index,
+  onOpenHandle,
 }: {
   poem: Poem;
   index: number;
+  onOpenHandle?: (handle: string) => void;
 }) {
-  const { react, myWhispers } = useApp();
+  const { react } = useApp();
   const emotion = EMOTIONS[poem.emotion];
-  const mine = myWhispers[poem.id] ?? [];
   const alignRight = index % 2 === 1;
+  const canOpenHandle = Boolean(poem.authorHandle && !poem.isAnonymous);
 
   return (
     <motion.article
@@ -43,9 +40,20 @@ export function SpeechBubble({
             <SmilingFace emotion={poem.emotion} className="h-8 w-8" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-extrabold">{poem.author}</p>
+            {canOpenHandle ? (
+              <button
+                type="button"
+                onClick={() => onOpenHandle?.(poem.authorHandle!)}
+                className="truncate text-left text-sm font-extrabold underline decoration-black/30 underline-offset-2"
+              >
+                {poem.author}
+              </button>
+            ) : (
+              <p className="truncate text-sm font-extrabold">{poem.author}</p>
+            )}
             <p className="text-[11px] font-semibold opacity-70">
               {emotion.label} · {formatRelativeTime(poem.createdAt)}
+              {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
             </p>
           </div>
         </div>
@@ -53,19 +61,19 @@ export function SpeechBubble({
           {poem.text}
         </p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {WHISPERS.map((whisper) => {
-            const active = mine.includes(whisper.id);
+          {BILHETES.map((bilhete) => {
+            const active = poem.myReactions.includes(bilhete.kind);
             return (
               <button
-                key={whisper.id}
+                key={bilhete.id}
                 type="button"
-                onClick={() => react(poem.id, whisper.id)}
+                onClick={() => react(poem.id, bilhete.id)}
                 className={cn(
                   "rounded-full border border-black/20 px-2.5 py-1 text-[11px] font-bold",
                   active ? "bg-black text-white" : "bg-white/70 text-black",
                 )}
               >
-                {whisper.label} · {poem.whispers[whisper.id]}
+                {bilhete.label} · {poem.whispers[bilhete.id]}
               </button>
             );
           })}

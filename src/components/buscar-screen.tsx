@@ -8,6 +8,7 @@ import { useApp } from "@/components/app-provider";
 import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
 import { searchPoems } from "@/lib/search";
 import type { EmotionId } from "@/lib/types";
+import { VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
 export function BuscarScreen() {
@@ -22,11 +23,11 @@ export function BuscarScreen() {
 
   return (
     <div>
-      <AppHeader title="Buscar" kicker="busca instantânea" />
+      <AppHeader title={VOCAB.buscar} kicker="busca instantânea" />
       <Input
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="poema, autor, emoção..."
+        placeholder="verso, autor, emoção..."
         aria-label="Buscar versos"
       />
       <div className="mt-3 flex flex-wrap gap-2">
@@ -79,6 +80,7 @@ export function BuscarScreen() {
               </p>
               <p className="mt-2 text-xs font-semibold text-neutral-500">
                 {poem.author}
+                {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
               </p>
               <div className="mt-3">
                 <PoemActions poem={poem} />

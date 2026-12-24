@@ -2,32 +2,43 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
+import { Lock } from "lucide-react";
 import { motion } from "motion/react";
 import { AppHeader } from "@/components/app-header";
+import { AuthCard } from "@/components/auth-card";
 import { MagneticButton } from "@/components/magnetic-button";
 import { SmilingFace } from "@/components/smiling-face";
 import { HeartSticker, MoonSticker, SparkSticker } from "@/components/stickers";
 import { VoiceCapture } from "@/components/voice-capture";
 import { useApp } from "@/components/app-provider";
 import { useStory } from "@/components/story-provider";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
 import { formatTodayLabel, getTodaysPrompt } from "@/lib/prompts";
 import type { EmotionId, Poem } from "@/lib/types";
+import { VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
 const MAX_CHARS = 500;
 
 export function HojeScreen() {
-  const { publishPoem } = useApp();
+  const { publishPoem, user } = useApp();
   const { openStory } = useStory();
   const heroRef = useRef<HTMLElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
   const [emotion, setEmotion] = useState<EmotionId>("leve");
   const [text, setText] = useState("");
   const [anonymous, setAnonymous] = useState(false);
-  const [author, setAuthor] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [interim, setInterim] = useState("");
   const [published, setPublished] = useState<Poem | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
 
   const today = useMemo(() => formatTodayLabel(), []);
   const prompt = useMemo(() => getTodaysPrompt(), []);
@@ -70,28 +81,46 @@ export function HojeScreen() {
     }
   }
 
-  function handlePublish() {
+  function chooseVisibility(nextPublic: boolean) {
+    if (!nextPublic && !user) {
+      setAuthOpen(true);
+      return;
+    }
+    setIsPublic(nextPublic);
+  }
+
+  async function handlePublish() {
     if (!canPublish) return;
-    const poem = publishPoem({
+    if (!isPublic && !user) {
+      setAuthOpen(true);
+      return;
+    }
+    setError(null);
+    const result = await publishPoem({
       text,
       emotion,
       prompt,
-      author: anonymous
-        ? "Anônimo"
-        : author.trim()
-          ? author.trim().startsWith("@")
-            ? author.trim()
-            : `@${author.trim()}`
-          : "Anônimo",
+      isPublic,
+      isAnonymous: anonymous || !user,
+      author: anonymous || !user ? VOCAB.anonimo : `@${user.handle}`,
     });
-    setPublished(poem);
+    if (result.needsAuth) {
+      setAuthOpen(true);
+      setError(result.error ?? null);
+      return;
+    }
+    if (!result.poem) {
+      setError(result.error ?? "Não consegui guardar esse verso agora.");
+      return;
+    }
+    setPublished(result.poem);
     setText("");
     setInterim("");
   }
 
   return (
     <div className="space-y-5">
-      <AppHeader title="Hoje" kicker="the smiling face" />
+      <AppHeader title={VOCAB.hoje} kicker="the smiling face" />
 
       <section
         ref={heroRef}
@@ -178,6 +207,30 @@ export function HojeScreen() {
           <VoiceCapture onTranscript={handleTranscript} />
         </div>
 
+        <div className="mt-4 grid grid-cols-2 gap-2 rounded-full border-2 border-black bg-white/80 p-1">
+          <button
+            type="button"
+            onClick={() => chooseVisibility(true)}
+            className={cn(
+              "h-10 rounded-full text-[11px] font-extrabold",
+              isPublic ? "bg-black text-white" : "text-black",
+            )}
+          >
+            {VOCAB.abertoNoVaral}
+          </button>
+          <button
+            type="button"
+            onClick={() => chooseVisibility(false)}
+            className={cn(
+              "inline-flex h-10 items-center justify-center gap-1 rounded-full text-[11px] font-extrabold",
+              !isPublic ? "bg-black text-white" : "text-black",
+            )}
+          >
+            <Lock className="h-3.5 w-3.5" />
+            {VOCAB.soPraMim}
+          </button>
+        </div>
+
         <div className="mt-4 flex items-center gap-2">
           <button
             type="button"
@@ -187,28 +240,31 @@ export function HojeScreen() {
               anonymous ? "bg-black text-white" : "bg-white text-black",
             )}
           >
-            {anonymous ? "Anônimo" : "Assinar"}
+            {anonymous ? VOCAB.anonimo : VOCAB.assinar}
           </button>
           {!anonymous ? (
-            <input
-              value={author}
-              onChange={(event) => setAuthor(event.target.value)}
-              placeholder="@autor"
-              className="h-9 flex-1 rounded-full border-2 border-black bg-white px-3 text-sm text-black outline-none"
-            />
+            <p className="text-xs font-bold">
+              {user ? `@${user.handle}` : "Entre no caderno para assinar"}
+            </p>
           ) : null}
         </div>
 
+        {error ? <p className="mt-3 text-sm font-semibold">{error}</p> : null}
+
         <div className="mt-4">
-          <MagneticButton onClick={handlePublish} disabled={!canPublish}>
-            Publicar no mural
+          <MagneticButton onClick={() => void handlePublish()} disabled={!canPublish}>
+            {isPublic ? VOCAB.soltarNoVaral : VOCAB.guardarNaGaveta}
           </MagneticButton>
         </div>
       </motion.section>
 
       {published ? (
         <section className="rounded-[28px] border-2 border-black bg-white p-4">
-          <p className="text-sm font-bold">Verso publicado. O mural abriu.</p>
+          <p className="text-sm font-bold">
+            {published.isPublic
+              ? "Verso solto no varal."
+              : "Verso guardado na gaveta."}
+          </p>
           <p className="mt-1 text-sm text-neutral-600">
             Quer levar esse sorriso para os Stories?
           </p>
@@ -221,6 +277,24 @@ export function HojeScreen() {
           </button>
         </section>
       ) : null}
+
+      <Sheet open={authOpen} onOpenChange={setAuthOpen}>
+        <SheetContent>
+          <SheetTitle>Abra seu Meu Caderno</SheetTitle>
+          <SheetDescription>
+            Para guardar um verso só pra você, crie a conta em 5 segundos.
+          </SheetDescription>
+          <div className="mt-4">
+            <AuthCard
+              compact
+              onSuccess={() => {
+                setAuthOpen(false);
+                setIsPublic(false);
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

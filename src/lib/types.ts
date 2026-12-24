@@ -4,7 +4,7 @@ export const EMOTION_IDS = [
   "intenso",
   "saudade",
   "sonhador",
-  "empaz",
+  "em-paz",
 ] as const;
 
 export type EmotionId = (typeof EMOTION_IDS)[number];
@@ -13,24 +13,48 @@ export const WHISPER_IDS = ["me-tocou", "senti-igual", "guardei"] as const;
 
 export type WhisperId = (typeof WHISPER_IDS)[number];
 
+export const REACTION_KINDS = ["smile", "touched", "same", "saved"] as const;
+
+export type ReactionKind = (typeof REACTION_KINDS)[number];
+
 export type Poem = {
   id: string;
   text: string;
   author: string;
+  authorHandle: string | null;
   emotion: EmotionId;
   createdAt: string;
   prompt?: string;
   isMine?: boolean;
+  isPublic: boolean;
+  isAnonymous: boolean;
+  smilesCount: number;
   whispers: Record<WhisperId, number>;
+  myReactions: ReactionKind[];
 };
 
 export type StoryTemplateId = "quadriculado" | "noturno" | "postal";
 
+export type PublicUser = {
+  id: string;
+  handle: string;
+  displayName: string;
+  bio: string;
+  avatarColor: string;
+  createdAt: string;
+  publicVerseCount: number;
+  privateVerseCount: number;
+};
+
 export type AppStore = {
-  version: 1;
+  version: 2;
   poems: Poem[];
   savedIds: string[];
   myWhispers: Record<string, WhisperId[]>;
+  mySmiles: string[];
   muralUnlocked: boolean;
   handle: string;
+  source: "local" | "remote";
 };
+
+export type VerseScope = "public" | "mine" | "all";
