@@ -169,7 +169,9 @@ export function AuthCard({
           type="password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
-          placeholder="Senha"
+          placeholder="Senha com pelo menos 8 caracteres"
+          minLength={tab === "criar" ? 8 : undefined}
+          maxLength={128}
           aria-label="Senha"
         />
         {error ? <p className="text-sm font-semibold text-[#FF5B5B]">{error}</p> : null}

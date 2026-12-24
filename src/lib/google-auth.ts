@@ -7,17 +7,22 @@ import {
 import { googlePictureUrl } from "@/lib/avatar";
 import { ensureUserSchema, getSql } from "@/lib/db";
 import { AVATAR_COLORS } from "@/lib/emotions";
+import { requestHost, safeInternalPath } from "@/lib/http";
 
 export const GOOGLE_STATE_COOKIE = "tsf_google_state";
+export const GOOGLE_NEXT_COOKIE = "tsf_google_next";
 export const GOOGLE_STATE_MAX_AGE = 10 * 60;
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+const GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo";
+const GOOGLE_ISSUERS = new Set(["https://accounts.google.com", "accounts.google.com"]);
 
 export type GoogleProfile = {
   sub: string;
   email: string | null;
+  emailVerified: boolean;
   name: string | null;
   picture: string | null;
 };
@@ -48,20 +53,42 @@ export function statesMatch(expected: string | undefined, received: string | nul
   return timingSafeEqual(left, right);
 }
 
+function isSafeHost(host: string) {
+  return /^[a-z0-9.-]+(?::\d{1,5})?$/i.test(host) && !host.includes("..");
+}
+
 export function getRequestOrigin(request: Request) {
   const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-  if (configured) return configured;
+  if (configured) {
+    try {
+      const parsed = new URL(configured);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        return parsed.origin;
+      }
+    } catch {
+      // Fall through to the request host when the configured URL is invalid.
+    }
+  }
 
   const url = new URL(request.url);
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const host = requestHost(request) || url.host;
+  if (!isSafeHost(host)) {
+    return url.origin;
+  }
   const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const host = forwardedHost || request.headers.get("host") || url.host;
-  const proto = forwardedProto || url.protocol.replace(":", "") || "https";
+  const proto =
+    forwardedProto === "http" || forwardedProto === "https"
+      ? forwardedProto
+      : url.protocol.replace(":", "") || "https";
   return `${proto}://${host}`;
 }
 
 export function googleRedirectUri(origin: string) {
   return `${origin}/api/auth/google/callback`;
+}
+
+export function googleNextPath(value: string | null | undefined) {
+  return safeInternalPath(value, "/caderno");
 }
 
 export function buildGoogleAuthUrl(input: {
@@ -79,6 +106,20 @@ export function buildGoogleAuthUrl(input: {
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
+
+type GoogleTokenResponse = {
+  access_token?: string;
+  id_token?: string;
+};
+
+type GoogleIdTokenClaims = {
+  aud?: string;
+  iss?: string;
+  sub?: string;
+  exp?: string;
+  email?: string;
+  email_verified?: string | boolean;
+};
 
 export async function exchangeGoogleCode(input: {
   code: string;
@@ -107,14 +148,53 @@ export async function exchangeGoogleCode(input: {
     throw new Error("Google token exchange failed");
   }
 
-  const data = (await response.json()) as { access_token?: string };
-  if (!data.access_token) {
-    throw new Error("Google token missing access_token");
+  const data = (await response.json()) as GoogleTokenResponse;
+  if (!data.access_token || !data.id_token) {
+    throw new Error("Google token missing access_token or id_token");
   }
-  return data.access_token;
+  return { accessToken: data.access_token, idToken: data.id_token };
 }
 
-export async function fetchGoogleProfile(accessToken: string): Promise<GoogleProfile> {
+async function verifyGoogleIdToken(idToken: string) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId) {
+    throw new Error("Google OAuth is not configured");
+  }
+
+  const response = await fetch(
+    `${GOOGLE_TOKENINFO_URL}?id_token=${encodeURIComponent(idToken)}`,
+  );
+  if (!response.ok) {
+    throw new Error("Google id_token verification failed");
+  }
+
+  const claims = (await response.json()) as GoogleIdTokenClaims;
+  if (!claims.aud || claims.aud !== clientId) {
+    throw new Error("Google id_token audience mismatch");
+  }
+  if (!claims.iss || !GOOGLE_ISSUERS.has(claims.iss)) {
+    throw new Error("Google id_token issuer mismatch");
+  }
+  if (!claims.sub) {
+    throw new Error("Google id_token missing sub");
+  }
+  const expiresAt = Number(claims.exp);
+  if (!Number.isFinite(expiresAt) || expiresAt * 1000 <= Date.now()) {
+    throw new Error("Google id_token expired");
+  }
+
+  const emailVerified =
+    claims.email_verified === true || claims.email_verified === "true";
+
+  return {
+    sub: claims.sub,
+    email: claims.email?.trim() || null,
+    emailVerified,
+  };
+}
+
+export async function fetchGoogleProfile(accessToken: string, idToken: string): Promise<GoogleProfile> {
+  const verified = await verifyGoogleIdToken(idToken);
   const response = await fetch(GOOGLE_USERINFO_URL, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
@@ -125,16 +205,24 @@ export async function fetchGoogleProfile(accessToken: string): Promise<GooglePro
   const data = (await response.json()) as {
     sub?: string;
     email?: string;
+    email_verified?: boolean | string;
     name?: string;
     picture?: string;
   };
-  if (!data.sub) {
-    throw new Error("Google profile missing sub");
+  if (!data.sub || data.sub !== verified.sub) {
+    throw new Error("Google profile sub mismatch");
   }
 
+  const emailVerified =
+    verified.emailVerified &&
+    (data.email_verified === true ||
+      data.email_verified === "true" ||
+      data.email_verified === undefined);
+
   return {
-    sub: data.sub,
-    email: data.email?.trim() || null,
+    sub: verified.sub,
+    email: verified.email ?? data.email?.trim() ?? null,
+    emailVerified,
     name: data.name?.trim() || null,
     picture: googlePictureUrl(data.picture),
   };
@@ -237,6 +325,10 @@ async function maybeSaveGooglePicture(user: GoogleUserRow, picture: string | nul
 }
 
 export async function findOrCreateGoogleUser(profile: GoogleProfile) {
+  if (!profile.emailVerified) {
+    throw new Error("Google email is not verified");
+  }
+
   const existing = await findUserByGoogleSub(profile.sub);
   if (existing) {
     return maybeSaveGooglePicture(existing, profile.picture);

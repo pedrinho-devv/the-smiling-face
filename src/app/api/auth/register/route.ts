@@ -5,18 +5,35 @@ import {
   findUserByHandle,
   getVerseCounts,
   hashPassword,
+  isAcceptablePassword,
   isValidAvatarColor,
   isValidHandle,
+  MAX_PASSWORD_LENGTH,
+  MIN_PASSWORD_LENGTH,
   normalizeHandle,
   SESSION_COOKIE,
   sessionCookieOptions,
   toPublicUser,
 } from "@/lib/auth";
-import { getSql, hasDatabase } from "@/lib/db";
+import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
+import {
+  asOptionalString,
+  asTrimmedString,
+  jsonError,
+  readJsonObject,
+  rejectCrossOrigin,
+} from "@/lib/http";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const csrf = rejectCrossOrigin(request);
+  if (csrf) return csrf;
+
+  const limited = enforceRateLimit(request, "auth-register", 5, 15 * 60 * 1000);
+  if (limited) return limited;
+
   if (!hasDatabase()) {
     return NextResponse.json(
       { error: "As contas precisam do banco. Por agora, o caderno local continua aberto.", fallback: true },
@@ -26,47 +43,44 @@ export async function POST(request: Request) {
 
   const sql = getSql();
   if (!sql) {
-    return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
+    return jsonError("Banco indisponível.", 503, { fallback: true });
+  }
+  await ensureUserSchema();
+
+  const parsed = await readJsonObject(request);
+  if (!parsed.ok) return jsonError(parsed.error, 400);
+
+  const handleRaw = asTrimmedString(parsed.body.handle, 40);
+  const displayName = asTrimmedString(parsed.body.displayName, 50);
+  const password = typeof parsed.body.password === "string" ? parsed.body.password : null;
+  const bio = asOptionalString(parsed.body.bio, 160);
+  const avatarColorRaw = asOptionalString(parsed.body.avatarColor, 16);
+  if (!handleRaw || displayName === null || password === null || bio === null || avatarColorRaw === null) {
+    return jsonError("Não consegui ler esse pedido.", 400);
   }
 
-  let body: {
-    handle?: string;
-    displayName?: string;
-    password?: string;
-    bio?: string;
-    avatarColor?: string;
-  };
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json({ error: "Não consegui ler esse pedido." }, { status: 400 });
-  }
-
-  const handle = normalizeHandle(body.handle ?? "");
-  const displayName = (body.displayName ?? "").trim();
-  const password = body.password ?? "";
-  const bio = (body.bio ?? "").trim().slice(0, 160);
-  const avatarColor = body.avatarColor?.trim() || "#FFD400";
+  const handle = normalizeHandle(handleRaw);
+  const avatarColor = avatarColorRaw || "#FFD400";
 
   if (!isValidHandle(handle)) {
-    return NextResponse.json(
-      { error: "O @handle precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _." },
-      { status: 400 },
+    return jsonError(
+      "O @handle precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _.",
+      400,
     );
   }
   if (displayName.length < 1 || displayName.length > 40) {
-    return NextResponse.json({ error: "Escolha um nome de até 40 letras." }, { status: 400 });
+    return jsonError("Escolha um nome de até 40 letras.", 400);
   }
-  if (password.length < 6) {
-    return NextResponse.json({ error: "A senha precisa ter pelo menos 6 caracteres." }, { status: 400 });
+  if (!isAcceptablePassword(password) || password.length > MAX_PASSWORD_LENGTH) {
+    return jsonError(`A senha precisa ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`, 400);
   }
   if (!isValidAvatarColor(avatarColor)) {
-    return NextResponse.json({ error: "Essa cor de rostinho não vale." }, { status: 400 });
+    return jsonError("Essa cor de rostinho não vale.", 400);
   }
 
   const existing = await findUserByHandle(handle);
   if (existing) {
-    return NextResponse.json({ error: "Esse @handle já tem um caderno." }, { status: 409 });
+    return jsonError("Esse @handle já tem um caderno.", 409);
   }
 
   const id = randomUUID();
@@ -76,7 +90,7 @@ export async function POST(request: Request) {
       VALUES (${id}, ${handle}, ${displayName}, ${bio}, ${avatarColor}, ${hashPassword(password)})
     `;
   } catch {
-    return NextResponse.json({ error: "Esse @handle já tem um caderno." }, { status: 409 });
+    return jsonError("Esse @handle já tem um caderno.", 409);
   }
 
   const token = await createSession(id);

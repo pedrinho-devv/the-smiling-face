@@ -5,6 +5,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
+import { sanitizeAvatarUrl } from "@/lib/avatar";
 import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
 import type { PublicUser } from "@/lib/types";
 
@@ -12,6 +13,11 @@ export const SESSION_COOKIE = "tsf_session";
 export const VISITOR_COOKIE = "tsf_visitor";
 export const SESSION_DAYS = 30;
 const SCRYPT_KEYLEN = 64;
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;
+const VISITOR_ID_RE = /^[a-f0-9]{32}$/;
+const SESSION_TOKEN_RE = /^[a-f0-9]{64}$/;
+const DUMMY_PASSWORD_HASH = hashPassword("timing-safe-dummy-password");
 const HANDLE_RE = /^[a-z0-9._-]{2,30}$/;
 const AVATAR_COLORS = [
   "#FFD400",
@@ -66,14 +72,44 @@ export function hashPassword(password: string) {
   return `${salt}:${hash}`;
 }
 
+export function isAcceptablePassword(password: string) {
+  return (
+    password.length >= MIN_PASSWORD_LENGTH &&
+    password.length <= MAX_PASSWORD_LENGTH &&
+    password.trim().length >= MIN_PASSWORD_LENGTH
+  );
+}
+
 export function verifyPassword(password: string, stored: string) {
-  if (isGooglePasswordHash(stored)) return false;
+  if (isGooglePasswordHash(stored)) {
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
+    return false;
+  }
   const [salt, hash] = stored.split(":");
-  if (!salt || !hash) return false;
+  if (!salt || !hash) {
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
+    return false;
+  }
   const next = scryptSync(password, salt, SCRYPT_KEYLEN);
   const prev = Buffer.from(hash, "hex");
   if (prev.length !== next.length) return false;
   return timingSafeEqual(prev, next);
+}
+
+export function verifyPasswordAgainstUser(password: string, stored: string | null | undefined) {
+  if (!stored) {
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
+    return false;
+  }
+  return verifyPassword(password, stored);
+}
+
+export function isSessionToken(token: string | undefined): token is string {
+  return Boolean(token && SESSION_TOKEN_RE.test(token));
+}
+
+export function isVisitorId(value: string | null | undefined): value is string {
+  return Boolean(value && VISITOR_ID_RE.test(value));
 }
 
 export function hashToken(token: string) {
@@ -135,7 +171,7 @@ export function toPublicUser(
     displayName: row.display_name,
     bio: row.bio,
     avatarColor: row.avatar_color,
-    avatarUrl: row.avatar_url ?? null,
+    avatarUrl: sanitizeAvatarUrl(row.avatar_url),
     createdAt: toIso(row.created_at),
     publicVerseCount: counts.publicVerseCount,
     privateVerseCount: counts.privateVerseCount,
@@ -157,7 +193,7 @@ export async function createSession(userId: string) {
 
 export async function deleteSessionByToken(token: string | undefined) {
   const sql = getSql();
-  if (!sql || !token) return;
+  if (!sql || !isSessionToken(token)) return;
   await sql`DELETE FROM sessions WHERE id = ${hashToken(token)}`;
 }
 
@@ -169,7 +205,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  if (!isSessionToken(token)) return null;
 
   const rows = await sql`
     SELECT u.id, u.handle, u.display_name, u.bio, u.avatar_color, u.avatar_url, u.created_at
@@ -190,7 +226,8 @@ export async function getActorKey() {
   if (user) return { actorKey: `user:${user.id}`, user, visitorId: null as string | null };
 
   const cookieStore = await cookies();
-  let visitorId = cookieStore.get(VISITOR_COOKIE)?.value ?? null;
+  const cookieVisitor = cookieStore.get(VISITOR_COOKIE)?.value ?? null;
+  let visitorId = isVisitorId(cookieVisitor) ? cookieVisitor : null;
   let created = false;
   if (!visitorId) {
     visitorId = randomBytes(16).toString("hex");
