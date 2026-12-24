@@ -158,14 +158,14 @@ export async function drawStoryCard(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  canvas.width = STORY_WIDTH;
-  canvas.height = STORY_HEIGHT;
-
   const emotion = EMOTIONS[poem.emotion];
   const [logo, emotionMascot] = await Promise.all([
     loadImage(LOGO_MASCOT),
     loadImage(mascotSrc(poem.emotion as EmotionId)),
   ]);
+
+  canvas.width = STORY_WIDTH;
+  canvas.height = STORY_HEIGHT;
   const signature = handle.trim()
     ? handle.startsWith("@")
       ? handle

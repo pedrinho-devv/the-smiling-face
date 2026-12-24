@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,6 +38,10 @@ export function StoryModal({
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const [template, setTemplate] = useState<StoryTemplateId>("quadriculado");
   const [status, setStatus] = useState<string>("");
+  const [renderedKey, setRenderedKey] = useState("");
+  const renderQueue = useRef(Promise.resolve());
+  const requestKey = poem ? `${poem.id}:${template}:${handle}` : "";
+  const ready = Boolean(poem) && renderedKey === requestKey;
 
   const filename = useMemo(
     () => `smiling-face-${poem?.id ?? "verso"}.png`,
@@ -46,26 +50,39 @@ export function StoryModal({
 
   useEffect(() => {
     if (!poem || !canvas) return;
-    const render = async () => {
-      try {
-        await document.fonts.ready;
-        await drawStoryCard(canvas, { poem, template, handle });
-      } catch {
-        setStatus("Não consegui desenhar o mascote no card.");
-      }
+    let cancelled = false;
+    const key = `${poem.id}:${template}:${handle}`;
+    renderQueue.current = renderQueue.current
+      .catch(() => undefined)
+      .then(async () => {
+        if (cancelled) return;
+        setStatus("");
+        try {
+          await document.fonts.ready;
+          await drawStoryCard(canvas, { poem, template, handle });
+          if (cancelled) return;
+          setRenderedKey(key);
+          setStatus("");
+        } catch {
+          if (cancelled) return;
+          setRenderedKey("");
+          setStatus("Não consegui desenhar o mascote no card.");
+        }
+      });
+    return () => {
+      cancelled = true;
     };
-    void render();
   }, [poem, canvas, template, handle]);
 
   async function handleDownload() {
-    if (!canvas) return;
+    if (!canvas || !ready) return;
     const blob = await canvasToPngBlob(canvas);
     downloadBlob(blob, filename);
     setStatus("PNG 1080×1920 baixado.");
   }
 
   async function handleShare() {
-    if (!canvas || !poem) return;
+    if (!canvas || !poem || !ready) return;
     const blob = await canvasToPngBlob(canvas);
     try {
       const result = await shareStory({
@@ -128,19 +145,27 @@ export function StoryModal({
         </label>
 
         <div className="grid grid-cols-2 gap-2">
-          <Button type="button" onClick={() => void handleDownload()}>
+          <Button
+            type="button"
+            disabled={!ready}
+            onClick={() => void handleDownload()}
+          >
             <Download className="h-4 w-4" />
             Baixar PNG
           </Button>
           <Button
             type="button"
             variant="outline"
+            disabled={!ready}
             onClick={() => void handleShare()}
           >
             <Share2 className="h-4 w-4" />
             Compartilhar
           </Button>
         </div>
+        {poem && !ready && !status ? (
+          <p className="text-xs text-neutral-600">Desenhando o card...</p>
+        ) : null}
         {status ? <p className="text-xs text-neutral-600">{status}</p> : null}
       </DialogContent>
     </Dialog>
