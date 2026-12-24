@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { AppProvider } from "@/components/app-provider";
-import { BottomNav } from "@/components/bottom-nav";
 import { LenisProvider } from "@/components/lenis-provider";
+import { SiteChrome } from "@/components/site-chrome";
 import { StoryProvider } from "@/components/story-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
@@ -47,10 +47,7 @@ export default function RootLayout({
           <LenisProvider>
             <AppProvider>
               <StoryProvider>
-                <div className="mx-auto min-h-dvh w-full max-w-[440px] px-4 pb-36 pt-6 md:max-w-[560px]">
-                  {children}
-                </div>
-                <BottomNav />
+                <SiteChrome>{children}</SiteChrome>
               </StoryProvider>
             </AppProvider>
           </LenisProvider>

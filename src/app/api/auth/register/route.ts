@@ -13,6 +13,7 @@ import {
   toPublicUser,
 } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,14 @@ export async function POST(request: Request) {
   const sql = getSql();
   if (!sql) {
     return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
+  }
+
+  const settings = await getSiteSettings();
+  if (!settings.allowRegistrations) {
+    return NextResponse.json(
+      { error: "Os cadastros estão fechados no momento." },
+      { status: 403 },
+    );
   }
 
   let body: {
@@ -90,6 +99,7 @@ export async function POST(request: Request) {
       avatar_color: avatarColor,
       avatar_url: null,
       created_at: new Date(),
+      is_admin: false,
     },
     counts,
   );

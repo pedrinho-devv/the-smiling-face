@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 const MAX_CHARS = 500;
 
 export function HojeScreen() {
-  const { publishPoem, user, publicPoems, ready } = useApp();
+  const { publishPoem, user, publicPoems, ready, settings } = useApp();
   const { openStory } = useStory();
   const heroRef = useRef<HTMLElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
@@ -41,7 +41,10 @@ export function HojeScreen() {
   const [authOpen, setAuthOpen] = useState(false);
 
   const today = useMemo(() => formatTodayLabel(), []);
-  const prompt = useMemo(() => getTodaysPrompt(), []);
+  const prompt = useMemo(
+    () => settings.customDailyPrompt.trim() || getTodaysPrompt(),
+    [settings.customDailyPrompt],
+  );
   const meta = EMOTIONS[emotion];
   const remaining = MAX_CHARS - text.length;
   const canPublish = text.trim().length >= 3 && remaining >= 0;
@@ -96,13 +99,19 @@ export function HojeScreen() {
       return;
     }
     setError(null);
+    if (!settings.allowAnonymous && !user) {
+      setAuthOpen(true);
+      setError("Versos anônimos estão desativados. Entre no Meu Caderno para publicar.");
+      return;
+    }
+    const publishAnonymous = settings.allowAnonymous ? anonymous || !user : false;
     const result = await publishPoem({
       text,
       emotion,
       prompt,
       isPublic,
-      isAnonymous: anonymous || !user,
-      author: anonymous || !user ? VOCAB.anonimo : `@${user.handle}`,
+      isAnonymous: publishAnonymous,
+      author: publishAnonymous || !user ? VOCAB.anonimo : `@${user.handle}`,
     });
     if (result.needsAuth) {
       setAuthOpen(true);
@@ -237,23 +246,31 @@ export function HojeScreen() {
           </button>
         </div>
 
-        <div className="mt-4 flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAnonymous((value) => !value)}
-            className={cn(
-              "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
-              anonymous ? "bg-black text-white" : "bg-white text-black",
-            )}
-          >
-            {anonymous ? VOCAB.anonimo : VOCAB.assinar}
-          </button>
-          {!anonymous ? (
-            <p className="text-xs font-bold">
-              {user ? `@${user.handle}` : "Entre no caderno para assinar"}
-            </p>
-          ) : null}
-        </div>
+        {settings.allowAnonymous ? (
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAnonymous((value) => !value)}
+              className={cn(
+                "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
+                anonymous ? "bg-black text-white" : "bg-white text-black",
+              )}
+            >
+              {anonymous ? VOCAB.anonimo : VOCAB.assinar}
+            </button>
+            {!anonymous ? (
+              <p className="text-xs font-bold">
+                {user ? `@${user.handle}` : "Entre no caderno para assinar"}
+              </p>
+            ) : null}
+          </div>
+        ) : (
+          <p className="mt-4 text-xs font-bold">
+            {user
+              ? `Assinado como @${user.handle}`
+              : "Versos anônimos estão desativados. Entre no caderno para publicar."}
+          </p>
+        )}
 
         {error ? <p className="mt-3 text-sm font-semibold">{error}</p> : null}
 

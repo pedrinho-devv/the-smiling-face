@@ -16,8 +16,9 @@ export function AuthCard({
   onSuccess?: () => void;
   compact?: boolean;
 }) {
-  const { register, login } = useApp();
+  const { register, login, settings } = useApp();
   const [tab, setTab] = useState<"criar" | "entrar">("criar");
+  const activeTab = settings.allowRegistrations ? tab : "entrar";
   const [handle, setHandle] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [bio, setBio] = useState("");
@@ -31,7 +32,7 @@ export function AuthCard({
     setPending(true);
     setError(null);
     const result =
-      tab === "criar"
+      activeTab === "criar"
         ? await register({ handle, displayName, password, bio, avatarColor })
         : await login({ handle, password });
     setPending(false);
@@ -84,45 +85,51 @@ export function AuthCard({
         <span className="h-px flex-1 bg-black/15" />
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-2 rounded-full border-2 border-black bg-[#FAF7F2] p-1">
-        <button
-          type="button"
-          onClick={() => {
-            setTab("criar");
-            setError(null);
-          }}
-          className={cn(
-            "h-10 rounded-full text-sm font-extrabold",
-            tab === "criar" ? "bg-black text-white" : "text-black",
-          )}
-        >
-          {VOCAB.criarConta}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setTab("entrar");
-            setError(null);
-          }}
-          className={cn(
-            "h-10 rounded-full text-sm font-extrabold",
-            tab === "entrar" ? "bg-black text-white" : "text-black",
-          )}
-        >
-          {VOCAB.entrar}
-        </button>
-      </div>
+      {settings.allowRegistrations ? (
+        <div className="mb-4 grid grid-cols-2 gap-2 rounded-full border-2 border-black bg-[#FAF7F2] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setTab("criar");
+              setError(null);
+            }}
+            className={cn(
+              "h-10 rounded-full text-sm font-extrabold",
+              activeTab === "criar" ? "bg-black text-white" : "text-black",
+            )}
+          >
+            {VOCAB.criarConta}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab("entrar");
+              setError(null);
+            }}
+            className={cn(
+              "h-10 rounded-full text-sm font-extrabold",
+              activeTab === "entrar" ? "bg-black text-white" : "text-black",
+            )}
+          >
+            {VOCAB.entrar}
+          </button>
+        </div>
+      ) : (
+        <p className="mb-4 rounded-[18px] border-2 border-black bg-[#FAF7F2] px-3 py-2 text-xs font-bold">
+          Os cadastros estão fechados. Se você já tem conta, entre abaixo.
+        </p>
+      )}
 
       <form className="space-y-3" onSubmit={(event) => void handleSubmit(event)}>
         <Input
           value={handle}
           onChange={(event) => setHandle(event.target.value)}
-          placeholder="@handle"
+          placeholder={activeTab === "entrar" ? "@ ou e-mail" : "@handle"}
           autoCapitalize="none"
           autoCorrect="off"
           aria-label="Handle"
         />
-        {tab === "criar" ? (
+        {activeTab === "criar" ? (
           <>
             <Input
               value={displayName}
@@ -178,7 +185,7 @@ export function AuthCard({
           disabled={pending}
           className="inline-flex h-12 w-full items-center justify-center rounded-full bg-black text-sm font-bold text-white disabled:opacity-60"
         >
-          {pending ? "Abrindo..." : tab === "criar" ? VOCAB.criarConta : VOCAB.entrar}
+          {pending ? "Abrindo..." : activeTab === "criar" ? VOCAB.criarConta : VOCAB.entrar}
         </button>
       </form>
     </section>

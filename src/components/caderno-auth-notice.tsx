@@ -8,6 +8,8 @@ const ERROR_COPY: Record<string, string> = {
     "O login com Google ainda não está ligado neste caderno. Use @usuario e senha por enquanto.",
   google_failed:
     "Não consegui entrar com o Google agora. Tente de novo ou use @usuario e senha.",
+  registrations_closed:
+    "Os cadastros estão fechados no momento. Se você já tem conta, entre com Google ou @usuario.",
 };
 
 export function CadernoAuthNotice() {

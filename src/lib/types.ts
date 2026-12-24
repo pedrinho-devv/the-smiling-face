@@ -48,6 +48,48 @@ export type PublicUser = {
   createdAt: string;
   publicVerseCount: number;
   privateVerseCount: number;
+  isAdmin?: boolean;
+};
+
+export type SiteSettings = {
+  customDailyPrompt: string;
+  announcementBanner: string;
+  allowRegistrations: boolean;
+  allowAnonymous: boolean;
+  maintenanceMode: boolean;
+  maintenanceMessage: string;
+};
+
+export type AdminVerse = {
+  id: string;
+  content: string;
+  emotion: string;
+  isPublic: boolean;
+  isAnonymous: boolean;
+  promptText: string;
+  authorHandle: string | null;
+  authorName: string | null;
+  userId: string | null;
+  smilesCount: number;
+  whisperTouched: number;
+  whisperSame: number;
+  whisperSaved: number;
+  createdAt: string;
+};
+
+export type AdminUser = {
+  id: string;
+  handle: string;
+  displayName: string;
+  email: string | null;
+  bio: string;
+  avatarColor: string;
+  isAdmin: boolean;
+  hasGoogle: boolean;
+  createdAt: string;
+  publicVerseCount: number;
+  privateVerseCount: number;
+  activeSessionsCount: number;
 };
 
 export type AppStore = {

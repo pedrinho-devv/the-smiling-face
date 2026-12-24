@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useMemo, useRef, useState } from "react";
-import { Camera, Sparkles, Trash2 } from "lucide-react";
+import { Camera, Shield, Sparkles, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { AuthCard } from "@/components/auth-card";
 import { CadernoAuthNotice } from "@/components/caderno-auth-notice";
@@ -47,6 +48,16 @@ export function CadernoScreen() {
             onSave={updateProfile}
             onLogout={logout}
           />
+
+          {user.isAdmin ? (
+            <Link
+              href="/admin"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-[#111] text-sm font-bold text-white shadow-[4px_4px_0_#FFD400]"
+            >
+              <Shield className="h-4 w-4" />
+              Painel Adm
+            </Link>
+          ) : null}
 
           <div className="grid grid-cols-3 gap-2 rounded-full border-2 border-black bg-white p-1">
             {(

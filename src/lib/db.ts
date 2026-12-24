@@ -2,6 +2,7 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 let cached: NeonQueryFunction<false, false> | null = null;
 let schemaReady: Promise<void> | null = null;
+let adminSchemaReady: Promise<void> | null = null;
 
 export function hasDatabase() {
   return Boolean(process.env.DATABASE_URL);
@@ -44,4 +45,26 @@ export async function ensureUserSchema() {
 
 export async function ensureGoogleAuthColumns() {
   return ensureUserSchema();
+}
+
+export async function ensureAdminSchema() {
+  if (!adminSchemaReady) {
+    adminSchemaReady = (async () => {
+      const sql = getSql();
+      if (!sql) return;
+      await ensureUserSchema();
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT false`;
+      await sql`
+        CREATE TABLE IF NOT EXISTS site_settings (
+          key TEXT PRIMARY KEY,
+          value JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `;
+    })().catch((error) => {
+      adminSchemaReady = null;
+      throw error;
+    });
+  }
+  return adminSchemaReady;
 }
