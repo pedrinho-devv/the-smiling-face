@@ -11,7 +11,9 @@ npm run dev
 
 Abra [http://localhost:3000](http://localhost:3000).
 
-Com `DATABASE_URL` (Neon Postgres), o app usa contas, sessões e versos no banco. Sem essa variável, o `next build` e as prévias locais continuam funcionando com os versos iniciais e o `localStorage`.
+Com `DATABASE_URL` (Neon Postgres), o app usa contas, sessões e versos no banco. Sem essa variável, o `next build` e as prévias locais continuam funcionando com o `localStorage`, começando sem versos.
+
+Para **Continuar com Google**, defina `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`. O redirect URI é `{origem}/api/auth/google/callback`. `NEXT_PUBLIC_APP_URL` pode fixar a origem em produção.
 
 ## Vocabulário
 

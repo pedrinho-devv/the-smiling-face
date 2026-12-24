@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { GoogleMark } from "@/components/google-mark";
 import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
@@ -65,6 +66,22 @@ export function AuthCard({
             Leva 5 segundos: @handle, nome e senha.
           </p>
         </div>
+      </div>
+
+      <a
+        href="/api/auth/google"
+        className="mb-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border-2 border-black bg-white text-sm font-extrabold shadow-[3px_3px_0_#111] transition-transform active:translate-x-[1px] active:translate-y-[1px] active:shadow-none"
+      >
+        <GoogleMark className="h-5 w-5" />
+        {VOCAB.continuarComGoogle}
+      </a>
+
+      <div className="mb-4 flex items-center gap-3">
+        <span className="h-px flex-1 bg-black/15" />
+        <p className="text-[11px] font-bold uppercase tracking-wide text-neutral-500">
+          ou com @usuario e senha
+        </p>
+        <span className="h-px flex-1 bg-black/15" />
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2 rounded-full border-2 border-black bg-[#FAF7F2] p-1">

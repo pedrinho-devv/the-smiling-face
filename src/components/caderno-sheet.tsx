@@ -91,9 +91,15 @@ function CadernoSheetBody({ handle }: { handle: string }) {
               ) : null}
             </div>
           </div>
-          {verses.map((poem, index) => (
-            <SpeechBubble key={poem.id} poem={poem} index={index} />
-          ))}
+          {verses.length === 0 ? (
+            <p className="text-sm leading-relaxed text-neutral-600">
+              Esse caderno ainda não tem versos abertos no varal.
+            </p>
+          ) : (
+            verses.map((poem, index) => (
+              <SpeechBubble key={poem.id} poem={poem} index={index} />
+            ))
+          )}
         </div>
       ) : null}
     </>

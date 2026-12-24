@@ -7,7 +7,6 @@ import {
   visitorCookieOptions,
 } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
-import { SEED_POEMS, seedPoemToPoem } from "@/lib/seed";
 import type { VerseScope } from "@/lib/types";
 import { dbEmotion, listVerses, mapVerse, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
@@ -26,13 +25,7 @@ export async function GET(request: Request) {
   const q = url.searchParams.get("q");
 
   if (!hasDatabase()) {
-    const poems =
-      scope === "mine"
-        ? []
-        : SEED_POEMS.filter((poem) => (emotion ? poem.emotion === emotion : true)).map(
-            seedPoemToPoem,
-          );
-    return NextResponse.json({ verses: poems, fallback: true });
+    return NextResponse.json({ verses: [], fallback: true });
   }
 
   const user = await getSessionUser();
