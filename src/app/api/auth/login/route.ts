@@ -3,6 +3,7 @@ import {
   createSession,
   findUserByHandle,
   getVerseCounts,
+  isGooglePasswordHash,
   normalizeHandle,
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -31,6 +32,9 @@ export async function POST(request: Request) {
   const handle = normalizeHandle(body.handle ?? "");
   const password = body.password ?? "";
   const user = await findUserByHandle(handle);
+  if (user && (isGooglePasswordHash(user.password_hash) || user.google_sub)) {
+    return NextResponse.json({ error: "Essa conta usa login com Google" }, { status: 401 });
+  }
   if (!user || !verifyPassword(password, user.password_hash)) {
     return NextResponse.json({ error: "Handle ou senha não combinam." }, { status: 401 });
   }

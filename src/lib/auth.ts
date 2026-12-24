@@ -5,7 +5,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
-import { getSql, hasDatabase } from "@/lib/db";
+import { ensureGoogleAuthColumns, getSql, hasDatabase } from "@/lib/db";
 import type { PublicUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "tsf_session";
@@ -33,7 +33,19 @@ type UserRow = {
   avatar_color: string;
   password_hash: string;
   created_at: string | Date;
+  google_sub?: string | null;
+  email?: string | null;
 };
+
+export const GOOGLE_PASSWORD_PREFIX = "google_oauth:";
+
+export function isGooglePasswordHash(stored: string) {
+  return stored.startsWith(GOOGLE_PASSWORD_PREFIX);
+}
+
+export function googlePasswordPlaceholder() {
+  return `${GOOGLE_PASSWORD_PREFIX}${randomBytes(24).toString("hex")}`;
+}
 
 export function normalizeHandle(value: string) {
   return value.trim().replace(/^@/, "").toLowerCase();
@@ -54,6 +66,7 @@ export function hashPassword(password: string) {
 }
 
 export function verifyPassword(password: string, stored: string) {
+  if (isGooglePasswordHash(stored)) return false;
   const [salt, hash] = stored.split(":");
   if (!salt || !hash) return false;
   const next = scryptSync(password, salt, SCRYPT_KEYLEN);
@@ -186,8 +199,9 @@ export async function getActorKey() {
 export async function findUserByHandle(handle: string) {
   const sql = getSql();
   if (!sql) return null;
+  await ensureGoogleAuthColumns();
   const rows = await sql`
-    SELECT id, handle, display_name, bio, avatar_color, password_hash, created_at
+    SELECT id, handle, display_name, bio, avatar_color, password_hash, created_at, google_sub, email
     FROM users
     WHERE handle = ${handle}
     LIMIT 1
