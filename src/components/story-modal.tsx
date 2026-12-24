@@ -47,8 +47,12 @@ export function StoryModal({
   useEffect(() => {
     if (!poem || !canvas) return;
     const render = async () => {
-      await document.fonts.ready;
-      drawStoryCard(canvas, { poem, template, handle });
+      try {
+        await document.fonts.ready;
+        await drawStoryCard(canvas, { poem, template, handle });
+      } catch {
+        setStatus("Não consegui desenhar o mascote no card.");
+      }
     };
     void render();
   }, [poem, canvas, template, handle]);

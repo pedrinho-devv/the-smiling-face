@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { PoemActions } from "@/components/poem-actions";
+import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
 import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
@@ -47,11 +48,12 @@ export function BuscarScreen() {
             type="button"
             onClick={() => setEmotion(item.id)}
             className={cn(
-              "rounded-full border-2 border-black px-3 py-1 text-xs font-bold",
+              "group inline-flex items-center gap-1.5 rounded-full border-2 border-black py-1 pl-1.5 pr-3 text-xs font-bold",
               emotion === item.id ? "shadow-[2px_2px_0_#111]" : "",
             )}
             style={{ background: item.color, color: item.ink }}
           >
+            <SmilingFace emotion={item.id} decorative plate className="h-7 w-7" />
             {item.label}
           </button>
         ))}
@@ -70,9 +72,15 @@ export function BuscarScreen() {
               className="rounded-[22px] border-2 border-black bg-white p-4"
             >
               <span
-                className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                className="inline-flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold"
                 style={{ background: meta.color, color: meta.ink }}
               >
+                <SmilingFace
+                  emotion={poem.emotion}
+                  decorative
+                  plate
+                  className="h-6 w-6"
+                />
                 {meta.label}
               </span>
               <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">

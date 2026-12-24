@@ -1,5 +1,5 @@
-import { EMOTIONS } from "@/lib/emotions";
-import type { Poem, StoryTemplateId } from "@/lib/types";
+import { EMOTIONS, LOGO_MASCOT, mascotSrc } from "@/lib/emotions";
+import type { EmotionId, Poem, StoryTemplateId } from "@/lib/types";
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
@@ -65,31 +65,52 @@ function drawGrid(
   }
 }
 
-function drawSmilingFace(
+const mascotCache = new Map<string, HTMLImageElement>();
+
+function loadImage(src: string) {
+  const cached = mascotCache.get(src);
+  if (cached) return Promise.resolve(cached);
+
+  return new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new window.Image();
+    image.decoding = "async";
+    image.onload = () => {
+      mascotCache.set(src, image);
+      resolve(image);
+    };
+    image.onerror = () => {
+      reject(new Error(`Não foi possível carregar o mascote ${src}.`));
+    };
+    image.src = src;
+  });
+}
+
+export async function preloadStoryMascots() {
+  await Promise.all([
+    loadImage(LOGO_MASCOT),
+    ...Object.values(EMOTIONS).map((emotion) => loadImage(emotion.mascot)),
+  ]);
+}
+
+function drawMascot(
   ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
   x: number,
   y: number,
   size: number,
-  ink = "#111111",
 ) {
   ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = ink;
-  ctx.fillStyle = ink;
-  ctx.lineWidth = size * 0.06;
-  ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(0, 0, size / 2, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(-size * 0.16, -size * 0.08, size * 0.045, 0, Math.PI * 2);
-  ctx.arc(size * 0.16, -size * 0.08, size * 0.045, 0, Math.PI * 2);
+  ctx.arc(x, y, size * 0.54, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255, 253, 248, 0.94)";
   ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(0, size * 0.04, size * 0.22, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.strokeStyle = "rgba(17, 17, 17, 0.14)";
+  ctx.lineWidth = Math.max(3, size * 0.035);
   ctx.stroke();
+  ctx.shadowColor = "rgba(17, 17, 17, 0.16)";
+  ctx.shadowBlur = size * 0.16;
+  ctx.shadowOffsetY = size * 0.05;
+  ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
   ctx.restore();
 }
 
@@ -130,7 +151,7 @@ function drawPoemBlock(
   return lines.length * lineHeight;
 }
 
-export function drawStoryCard(
+export async function drawStoryCard(
   canvas: HTMLCanvasElement,
   { poem, template, handle }: DrawOptions,
 ) {
@@ -141,6 +162,10 @@ export function drawStoryCard(
   canvas.height = STORY_HEIGHT;
 
   const emotion = EMOTIONS[poem.emotion];
+  const [logo, emotionMascot] = await Promise.all([
+    loadImage(LOGO_MASCOT),
+    loadImage(mascotSrc(poem.emotion as EmotionId)),
+  ]);
   const signature = handle.trim()
     ? handle.startsWith("@")
       ? handle
@@ -153,10 +178,11 @@ export function drawStoryCard(
     drawRoundedRect(ctx, 72, 220, 936, 1280, 72);
     ctx.fill();
 
+    drawMascot(ctx, logo, 148, 148, 84);
     ctx.fillStyle = "#111111";
     ctx.font = "700 42px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("the smiling face", 120, 160);
-    drawSmilingFace(ctx, 930, 140, 88);
+    ctx.fillText("the smiling face", 204, 160);
+    drawMascot(ctx, emotionMascot, 930, 148, 128);
 
     ctx.fillStyle = emotion.ink;
     ctx.font = "700 36px 'Plus Jakarta Sans', sans-serif";
@@ -206,7 +232,7 @@ export function drawStoryCard(
     ctx.fillStyle = "#F4EFE6";
     ctx.font = "600 34px 'Plus Jakarta Sans', sans-serif";
     ctx.fillText(signature, 96, 1680);
-    drawSmilingFace(ctx, 930, 1700, 96, "#F4EFE6");
+    drawMascot(ctx, emotionMascot, 930, 1688, 140);
   }
 
   if (template === "postal") {
@@ -217,12 +243,12 @@ export function drawStoryCard(
     ctx.strokeRect(48, 48, STORY_WIDTH - 96, STORY_HEIGHT - 96);
 
     ctx.fillStyle = emotion.color;
-    drawRoundedRect(ctx, 780, 120, 180, 220, 18);
+    drawRoundedRect(ctx, 760, 108, 220, 248, 22);
     ctx.fill();
     ctx.strokeStyle = "#111111";
     ctx.lineWidth = 6;
     ctx.stroke();
-    drawSmilingFace(ctx, 870, 230, 110);
+    drawMascot(ctx, emotionMascot, 870, 232, 148);
 
     ctx.fillStyle = "#111111";
     ctx.font = "700 34px 'Plus Jakarta Sans', sans-serif";
