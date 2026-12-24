@@ -53,7 +53,7 @@ export function normalizeHandle(value: string) {
 }
 
 export function isValidHandle(handle: string) {
-  return HANDLE_RE.test(handle);
+  return HANDLE_RE.test(handle) && !/^\.+$/.test(handle);
 }
 
 export function isValidAvatarColor(color: string) {

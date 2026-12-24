@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActorKey, normalizeHandle } from "@/lib/auth";
+import { getActorKey, isValidHandle, normalizeHandle } from "@/lib/auth";
 import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
 import { mapVerse, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
@@ -11,6 +11,9 @@ type RouteContext = { params: Promise<{ handle: string }> };
 export async function GET(_request: Request, context: RouteContext) {
   const { handle: raw } = await context.params;
   const handle = normalizeHandle(decodeURIComponent(raw));
+  if (!isValidHandle(handle)) {
+    return NextResponse.json({ error: "Esse caderno ainda não existe." }, { status: 404 });
+  }
 
   if (!hasDatabase()) {
     return NextResponse.json({ error: "Sem banco agora.", fallback: true }, { status: 503 });

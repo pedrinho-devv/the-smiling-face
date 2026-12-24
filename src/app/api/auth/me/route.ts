@@ -94,18 +94,26 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const rows = await sql`
-      UPDATE users
-      SET
-        display_name = ${displayName},
-        handle = ${handle},
-        bio = ${bio},
-        avatar_color = ${avatarColor},
-        avatar_url = ${avatarUrl}
-      WHERE id = ${current.id}
-      RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at
-    `;
-    const row = rows[0] as {
+    const [userRows] = await sql.transaction([
+      sql`
+        UPDATE users
+        SET
+          display_name = ${displayName},
+          handle = ${handle},
+          bio = ${bio},
+          avatar_color = ${avatarColor},
+          avatar_url = ${avatarUrl}
+        WHERE id = ${current.id}
+        RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at
+      `,
+      sql`
+        UPDATE verses
+        SET author_handle = ${handle}
+        WHERE user_id = ${current.id}
+          AND is_anonymous = false
+      `,
+    ]);
+    const row = userRows[0] as {
       id: string;
       handle: string;
       display_name: string;
@@ -114,15 +122,6 @@ export async function PATCH(request: Request) {
       avatar_url: string | null;
       created_at: string | Date;
     };
-
-    if (handle !== current.handle) {
-      await sql`
-        UPDATE verses
-        SET author_handle = ${handle}
-        WHERE user_id = ${current.id}
-          AND is_anonymous = false
-      `;
-    }
 
     const counts = await getVerseCounts(current.id);
     return NextResponse.json({ user: toPublicUser(row, counts) });

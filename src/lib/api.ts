@@ -118,7 +118,7 @@ export async function reactToVerse(id: string, kind: ReactionKind) {
 }
 
 export async function fetchPublicCaderno(handle: string) {
-  const response = await fetch(`/api/users/${encodeURIComponent(handle)}`, {
+  const response = await fetch(`/api/users/${encodeURIComponent(handle).replace(/\./g, "%2E")}`, {
     credentials: "include",
   });
   const data = await parseJson<{
