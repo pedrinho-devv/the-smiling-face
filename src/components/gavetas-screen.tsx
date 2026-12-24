@@ -16,9 +16,10 @@ import {
 import { EMOTION_LIST, EMOTIONS } from "@/lib/emotions";
 import type { EmotionId } from "@/lib/types";
 import { formatRelativeTime } from "@/lib/relative-time";
+import { BILHETES, VOCAB } from "@/lib/vocabulary";
 
-export function PastasScreen() {
-  const { poems } = useApp();
+export function GavetasScreen() {
+  const { poems, react } = useApp();
   const [openEmotion, setOpenEmotion] = useState<EmotionId | null>(null);
 
   const grouped = useMemo(() => {
@@ -35,9 +36,10 @@ export function PastasScreen() {
 
   return (
     <div>
-      <AppHeader title="Pastas" kicker="6 emoções" />
+      <AppHeader title={VOCAB.gavetas} kicker="6 emoções" />
       <p className="mb-6 text-sm text-neutral-600">
-        Cada pasta guarda um jeito de sorrir por dentro.
+        Cada gaveta guarda um jeito de sorrir por dentro. As suas, mesmo as
+        privadas, também moram aqui.
       </p>
       <div className="grid grid-cols-2 gap-x-3 gap-y-8">
         {grouped.map(({ emotion, items }) => (
@@ -85,7 +87,20 @@ export function PastasScreen() {
                     </p>
                     <p className="mt-2 text-xs font-semibold text-neutral-500">
                       {poem.author} · {formatRelativeTime(poem.createdAt)}
+                      {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
                     </p>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {BILHETES.map((bilhete) => (
+                        <button
+                          key={bilhete.id}
+                          type="button"
+                          onClick={() => react(poem.id, bilhete.id)}
+                          className="rounded-full border border-black/20 bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-bold"
+                        >
+                          {bilhete.label} · {poem.whispers[bilhete.id]}
+                        </button>
+                      ))}
+                    </div>
                     <div className="mt-3">
                       <PoemActions poem={poem} />
                     </div>

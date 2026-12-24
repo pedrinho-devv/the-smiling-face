@@ -1,5 +1,5 @@
-import { PastasScreen } from "@/components/pastas-screen";
+import { redirect } from "next/navigation";
 
-export default function PastasPage() {
-  return <PastasScreen />;
+export default function PastasRedirectPage() {
+  redirect("/gavetas");
 }

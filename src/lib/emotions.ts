@@ -56,8 +56,8 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     folderDeep: "#B09AEE",
     description: "Lilás",
   },
-  empaz: {
-    id: "empaz",
+  "em-paz": {
+    id: "em-paz",
     label: "Em paz",
     color: "#3DD598",
     ink: "#06261A",
@@ -72,3 +72,12 @@ export const EMOTION_LIST = Object.values(EMOTIONS);
 export function isEmotionId(value: string): value is EmotionId {
   return value in EMOTIONS;
 }
+
+export const AVATAR_COLORS = [
+  "#FFD400",
+  "#FF9500",
+  "#FF5B5B",
+  "#2E7CF6",
+  "#C8B6FF",
+  "#3DD598",
+] as const;

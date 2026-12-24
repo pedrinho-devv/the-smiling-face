@@ -1,5 +1,5 @@
-import { MuralScreen } from "@/components/mural-screen";
+import { redirect } from "next/navigation";
 
-export default function MuralPage() {
-  return <MuralScreen />;
+export default function MuralRedirectPage() {
+  redirect("/varal");
 }

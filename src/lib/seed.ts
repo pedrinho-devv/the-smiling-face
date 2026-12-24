@@ -1,9 +1,27 @@
 import type { Poem } from "@/lib/types";
+import { VOCAB } from "@/lib/vocabulary";
+
+type SeedPoem = Pick<Poem, "id" | "text" | "author" | "emotion" | "createdAt" | "whispers"> & {
+  prompt?: string;
+};
+
+export function seedPoemToPoem(poem: SeedPoem): Poem {
+  const isAnonymous = poem.author === VOCAB.anonimo;
+  return {
+    ...poem,
+    authorHandle: isAnonymous ? null : poem.author.replace(/^@/, ""),
+    isMine: false,
+    isPublic: true,
+    isAnonymous,
+    smilesCount: 0,
+    myReactions: [],
+  };
+}
 
 const hoursAgo = (hours: number) =>
   new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
 
-export const SEED_POEMS: Poem[] = [
+export const SEED_POEMS: SeedPoem[] = [
   {
     id: "seed-01",
     text: "o café esfriou\nmas a manhã ainda\ncabe na xícara",
@@ -60,7 +78,7 @@ export const SEED_POEMS: Poem[] = [
     id: "seed-07",
     text: "hoje eu não corri atrás\nde nada\ne o nada veio sentar comigo",
     author: "@joana.depois",
-    emotion: "empaz",
+    emotion: "em-paz",
     createdAt: hoursAgo(13),
     prompt: "Qual foi o instante em que o mundo ficou mais leve?",
     whispers: { "me-tocou": 24, "senti-igual": 17, guardei: 13 },
@@ -110,7 +128,7 @@ export const SEED_POEMS: Poem[] = [
     id: "seed-13",
     text: "apaguei a luz\ne o quarto ficou\ndo tamanho da minha respiração",
     author: "Anônimo",
-    emotion: "empaz",
+    emotion: "em-paz",
     createdAt: hoursAgo(34),
     whispers: { "me-tocou": 15, "senti-igual": 20, guardei: 8 },
   },
