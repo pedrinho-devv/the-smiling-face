@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
+import { EmptyVerses } from "@/components/empty-verses";
 import { PoemActions } from "@/components/poem-actions";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
@@ -62,6 +63,19 @@ export function BuscarScreen() {
       </p>
 
       <div className="mt-3 space-y-3">
+        {poems.length === 0 ? (
+          <EmptyVerses
+            title="Ainda não há versos para buscar."
+            description="Publique o primeiro verso em Hoje e ele aparece aqui, pronto para ser encontrado."
+          />
+        ) : results.length === 0 ? (
+          <section className="rounded-[28px] border-2 border-black bg-white p-5 shadow-[6px_6px_0_#111]">
+            <p className="text-lg font-extrabold">Nenhum verso combina com essa busca.</p>
+            <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+              Tente outra palavra, outro autor ou outra emoção.
+            </p>
+          </section>
+        ) : null}
         {results.map((poem) => {
           const meta = EMOTIONS[poem.emotion];
           return (
