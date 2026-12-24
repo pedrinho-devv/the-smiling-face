@@ -4,7 +4,8 @@ import {
   googlePasswordPlaceholder,
   isValidHandle,
 } from "@/lib/auth";
-import { getSql } from "@/lib/db";
+import { googlePictureUrl } from "@/lib/avatar";
+import { ensureUserSchema, getSql } from "@/lib/db";
 import { AVATAR_COLORS } from "@/lib/emotions";
 
 export const GOOGLE_STATE_COOKIE = "tsf_google_state";
@@ -18,6 +19,7 @@ export type GoogleProfile = {
   sub: string;
   email: string | null;
   name: string | null;
+  picture: string | null;
 };
 
 export function googleAuthConfigured() {
@@ -124,6 +126,7 @@ export async function fetchGoogleProfile(accessToken: string): Promise<GooglePro
     sub?: string;
     email?: string;
     name?: string;
+    picture?: string;
   };
   if (!data.sub) {
     throw new Error("Google profile missing sub");
@@ -133,6 +136,7 @@ export async function fetchGoogleProfile(accessToken: string): Promise<GooglePro
     sub: data.sub,
     email: data.email?.trim() || null,
     name: data.name?.trim() || null,
+    picture: googlePictureUrl(data.picture),
   };
 }
 
@@ -201,14 +205,16 @@ type GoogleUserRow = {
   display_name: string;
   bio: string;
   avatar_color: string;
+  avatar_url: string | null;
   created_at: string | Date;
 };
 
 export async function findUserByGoogleSub(sub: string) {
   const sql = getSql();
   if (!sql) return null;
+  await ensureUserSchema();
   const rows = await sql`
-    SELECT id, handle, display_name, bio, avatar_color, created_at
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, created_at
     FROM users
     WHERE google_sub = ${sub}
     LIMIT 1
@@ -216,22 +222,40 @@ export async function findUserByGoogleSub(sub: string) {
   return (rows[0] as GoogleUserRow | undefined) ?? null;
 }
 
+async function maybeSaveGooglePicture(user: GoogleUserRow, picture: string | null) {
+  if (!picture || user.avatar_url) return user;
+  const sql = getSql();
+  if (!sql) return user;
+  const rows = await sql`
+    UPDATE users
+    SET avatar_url = ${picture}
+    WHERE id = ${user.id}
+      AND avatar_url IS NULL
+    RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at
+  `;
+  return (rows[0] as GoogleUserRow | undefined) ?? user;
+}
+
 export async function findOrCreateGoogleUser(profile: GoogleProfile) {
   const existing = await findUserByGoogleSub(profile.sub);
-  if (existing) return existing;
+  if (existing) {
+    return maybeSaveGooglePicture(existing, profile.picture);
+  }
 
   const sql = getSql();
   if (!sql) throw new Error("Banco indisponível");
+  await ensureUserSchema();
 
   const handle = await allocateGoogleHandle(profile);
   const displayName = googleDisplayName(profile, handle);
   const avatarColor = pickGoogleAvatarColor();
+  const avatarUrl = profile.picture;
   const id = randomUUID();
 
   try {
     const rows = await sql`
       INSERT INTO users (
-        id, handle, display_name, bio, avatar_color, password_hash, google_sub, email
+        id, handle, display_name, bio, avatar_color, avatar_url, password_hash, google_sub, email
       )
       VALUES (
         ${id},
@@ -239,16 +263,17 @@ export async function findOrCreateGoogleUser(profile: GoogleProfile) {
         ${displayName},
         ${""},
         ${avatarColor},
+        ${avatarUrl},
         ${googlePasswordPlaceholder()},
         ${profile.sub},
         ${profile.email}
       )
-      RETURNING id, handle, display_name, bio, avatar_color, created_at
+      RETURNING id, handle, display_name, bio, avatar_color, avatar_url, created_at
     `;
     return rows[0] as GoogleUserRow;
   } catch {
     const raced = await findUserByGoogleSub(profile.sub);
-    if (raced) return raced;
+    if (raced) return maybeSaveGooglePicture(raced, profile.picture);
     throw new Error("Não consegui criar o caderno com Google");
   }
 }

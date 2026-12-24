@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
-import { getVerseById, mapVerse, type VerseRow } from "@/lib/verses";
+import { getVerseById, getVerseWithAuthor } from "@/lib/verses";
 
 export const runtime = "nodejs";
 
@@ -36,14 +36,17 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
   }
 
-  const rows = (await sql`
+  await sql`
     UPDATE verses
     SET is_public = ${nextPublic}
     WHERE id = ${id} AND user_id = ${user.id}
-    RETURNING *
-  `) as VerseRow[];
+  `;
 
-  return NextResponse.json({ verse: mapVerse({ ...rows[0], my_reactions: [] }, user.id) });
+  const mapped = await getVerseWithAuthor(id, { userId: user.id });
+  if (!mapped) {
+    return NextResponse.json({ error: "Esse verso não está no seu caderno." }, { status: 404 });
+  }
+  return NextResponse.json({ verse: mapped });
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {

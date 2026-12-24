@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { SmilingFace } from "@/components/smiling-face";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { PoemActions } from "@/components/poem-actions";
 import { useApp } from "@/components/app-provider";
 import { EMOTIONS } from "@/lib/emotions";
@@ -36,9 +36,14 @@ export function SpeechBubble({
         style={{ background: emotion.color, color: emotion.ink }}
       >
         <div className="mb-3 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80">
-            <SmilingFace emotion={poem.emotion} className="h-8 w-8" />
-          </div>
+          <ProfileAvatar
+            src={poem.authorAvatarUrl}
+            color={poem.authorAvatarColor}
+            name={poem.authorDisplayName ?? poem.authorHandle ?? poem.author}
+            anonymous={poem.isAnonymous || !poem.authorHandle}
+            size="sm"
+            className="border-black/80"
+          />
           <div className="min-w-0 flex-1">
             {canOpenHandle ? (
               <button

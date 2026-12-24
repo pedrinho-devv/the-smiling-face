@@ -22,6 +22,9 @@ export type Poem = {
   text: string;
   author: string;
   authorHandle: string | null;
+  authorDisplayName?: string | null;
+  authorAvatarUrl?: string | null;
+  authorAvatarColor?: string | null;
   emotion: EmotionId;
   createdAt: string;
   prompt?: string;
@@ -41,6 +44,7 @@ export type PublicUser = {
   displayName: string;
   bio: string;
   avatarColor: string;
+  avatarUrl: string | null;
   createdAt: string;
   publicVerseCount: number;
   privateVerseCount: number;

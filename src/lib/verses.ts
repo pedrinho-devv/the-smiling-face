@@ -1,5 +1,5 @@
 import { isEmotionId } from "@/lib/emotions";
-import { getSql } from "@/lib/db";
+import { ensureUserSchema, getSql } from "@/lib/db";
 import type { EmotionId, Poem, ReactionKind, VerseScope, WhisperId } from "@/lib/types";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -18,6 +18,9 @@ export type VerseRow = {
   whisper_saved: number;
   created_at: string | Date;
   my_reactions?: string[] | null;
+  author_avatar_url?: string | null;
+  author_avatar_color?: string | null;
+  author_display_name?: string | null;
 };
 
 const KIND_COLUMN: Record<ReactionKind, string> = {
@@ -44,11 +47,15 @@ function toIso(value: string | Date) {
 export function mapVerse(row: VerseRow, userId?: string | null): Poem {
   const reactions = (row.my_reactions ?? []).filter(Boolean) as ReactionKind[];
   const emotion = dbEmotion(row.emotion) ?? "leve";
+  const anonymous = row.is_anonymous || !row.author_handle;
   return {
     id: row.id,
     text: row.content,
     author: authorLabel(row),
-    authorHandle: row.is_anonymous ? null : row.author_handle,
+    authorHandle: anonymous ? null : row.author_handle,
+    authorDisplayName: anonymous ? null : row.author_display_name ?? null,
+    authorAvatarUrl: anonymous ? null : row.author_avatar_url ?? null,
+    authorAvatarColor: anonymous ? null : row.author_avatar_color ?? null,
     emotion,
     createdAt: toIso(row.created_at),
     prompt: row.prompt_text || undefined,
@@ -65,6 +72,30 @@ export function mapVerse(row: VerseRow, userId?: string | null): Poem {
   };
 }
 
+export function withAuthorProfile(
+  row: VerseRow,
+  author?: {
+    displayName?: string | null;
+    avatarUrl?: string | null;
+    avatarColor?: string | null;
+  } | null,
+): VerseRow {
+  if (row.is_anonymous || !author) {
+    return {
+      ...row,
+      author_display_name: null,
+      author_avatar_url: null,
+      author_avatar_color: null,
+    };
+  }
+  return {
+    ...row,
+    author_display_name: author.displayName ?? row.author_display_name ?? null,
+    author_avatar_url: author.avatarUrl ?? row.author_avatar_url ?? null,
+    author_avatar_color: author.avatarColor ?? row.author_avatar_color ?? null,
+  };
+}
+
 export function reactionColumn(kind: ReactionKind) {
   return KIND_COLUMN[kind];
 }
@@ -78,6 +109,7 @@ export async function listVerses(options: {
 }) {
   const sql = getSql();
   if (!sql) return [];
+  await ensureUserSchema();
 
   const emotion = options.emotion ? dbEmotion(options.emotion) : null;
   const q = options.q?.trim() ? `%${options.q.trim()}%` : null;
@@ -90,6 +122,9 @@ export async function listVerses(options: {
     if (!userId) return [];
     rows = (await sql`
       SELECT v.*,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_url END AS author_avatar_url,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_color END AS author_avatar_color,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name,
         COALESCE(
           ARRAY(
             SELECT r.kind FROM verse_reactions r
@@ -98,6 +133,7 @@ export async function listVerses(options: {
           ARRAY[]::text[]
         ) AS my_reactions
       FROM verses v
+      LEFT JOIN users u ON u.id = v.user_id
       WHERE v.user_id = ${userId}
         AND (${emotion}::text IS NULL OR v.emotion = ${emotion})
         AND (
@@ -111,6 +147,9 @@ export async function listVerses(options: {
   } else if (options.scope === "all") {
     rows = (await sql`
       SELECT v.*,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_url END AS author_avatar_url,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_color END AS author_avatar_color,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name,
         COALESCE(
           ARRAY(
             SELECT r.kind FROM verse_reactions r
@@ -119,6 +158,7 @@ export async function listVerses(options: {
           ARRAY[]::text[]
         ) AS my_reactions
       FROM verses v
+      LEFT JOIN users u ON u.id = v.user_id
       WHERE (v.is_public = true OR (${userId}::text IS NOT NULL AND v.user_id = ${userId}))
         AND (${emotion}::text IS NULL OR v.emotion = ${emotion})
         AND (
@@ -132,6 +172,9 @@ export async function listVerses(options: {
   } else {
     rows = (await sql`
       SELECT v.*,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_url END AS author_avatar_url,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_color END AS author_avatar_color,
+        CASE WHEN v.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name,
         COALESCE(
           ARRAY(
             SELECT r.kind FROM verse_reactions r
@@ -140,6 +183,7 @@ export async function listVerses(options: {
           ARRAY[]::text[]
         ) AS my_reactions
       FROM verses v
+      LEFT JOIN users u ON u.id = v.user_id
       WHERE v.is_public = true
         AND (${emotion}::text IS NULL OR v.emotion = ${emotion})
         AND (
@@ -160,6 +204,36 @@ export async function getVerseById(id: string) {
   if (!sql) return null;
   const rows = (await sql`SELECT * FROM verses WHERE id = ${id} LIMIT 1`) as VerseRow[];
   return rows[0] ?? null;
+}
+
+export async function getVerseWithAuthor(
+  id: string,
+  options?: { actorKey?: string | null; userId?: string | null },
+) {
+  const sql = getSql();
+  if (!sql) return null;
+  await ensureUserSchema();
+  const actorKey = options?.actorKey ?? "";
+  const rows = (await sql`
+    SELECT v.*,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_url END AS author_avatar_url,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_color END AS author_avatar_color,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name,
+      COALESCE(
+        ARRAY(
+          SELECT r.kind FROM verse_reactions r
+          WHERE r.verse_id = v.id AND r.actor_key = ${actorKey}
+        ),
+        ARRAY[]::text[]
+      ) AS my_reactions
+    FROM verses v
+    LEFT JOIN users u ON u.id = v.user_id
+    WHERE v.id = ${id}
+    LIMIT 1
+  `) as VerseRow[];
+  const row = rows[0];
+  if (!row) return null;
+  return mapVerse(row, options?.userId ?? null);
 }
 
 export function whisperFromKind(kind: ReactionKind): WhisperId | null {

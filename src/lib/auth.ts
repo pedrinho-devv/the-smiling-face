@@ -5,14 +5,14 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 import { cookies } from "next/headers";
-import { ensureGoogleAuthColumns, getSql, hasDatabase } from "@/lib/db";
+import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
 import type { PublicUser } from "@/lib/types";
 
 export const SESSION_COOKIE = "tsf_session";
 export const VISITOR_COOKIE = "tsf_visitor";
 export const SESSION_DAYS = 30;
 const SCRYPT_KEYLEN = 64;
-const HANDLE_RE = /^[a-z0-9_]{3,24}$/;
+const HANDLE_RE = /^[a-z0-9._-]{2,30}$/;
 const AVATAR_COLORS = [
   "#FFD400",
   "#FF9500",
@@ -31,6 +31,7 @@ type UserRow = {
   display_name: string;
   bio: string;
   avatar_color: string;
+  avatar_url?: string | null;
   password_hash: string;
   created_at: string | Date;
   google_sub?: string | null;
@@ -134,6 +135,7 @@ export function toPublicUser(
     displayName: row.display_name,
     bio: row.bio,
     avatarColor: row.avatar_color,
+    avatarUrl: row.avatar_url ?? null,
     createdAt: toIso(row.created_at),
     publicVerseCount: counts.publicVerseCount,
     privateVerseCount: counts.privateVerseCount,
@@ -163,13 +165,14 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   if (!hasDatabase()) return null;
   const sql = getSql();
   if (!sql) return null;
+  await ensureUserSchema();
 
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
   const rows = await sql`
-    SELECT u.id, u.handle, u.display_name, u.bio, u.avatar_color, u.created_at
+    SELECT u.id, u.handle, u.display_name, u.bio, u.avatar_color, u.avatar_url, u.created_at
     FROM sessions s
     JOIN users u ON u.id = s.user_id
     WHERE s.id = ${hashToken(token)}
@@ -199,9 +202,9 @@ export async function getActorKey() {
 export async function findUserByHandle(handle: string) {
   const sql = getSql();
   if (!sql) return null;
-  await ensureGoogleAuthColumns();
+  await ensureUserSchema();
   const rows = await sql`
-    SELECT id, handle, display_name, bio, avatar_color, password_hash, created_at, google_sub, email
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, password_hash, created_at, google_sub, email
     FROM users
     WHERE handle = ${handle}
     LIMIT 1

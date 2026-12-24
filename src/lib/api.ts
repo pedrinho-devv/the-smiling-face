@@ -49,8 +49,10 @@ export async function logoutAccount() {
 
 export async function updateProfile(input: {
   displayName?: string;
+  handle?: string;
   bio?: string;
   avatarColor?: string;
+  avatarUrl?: string | null;
 }) {
   const response = await fetch("/api/auth/me", {
     method: "PATCH",
@@ -125,6 +127,7 @@ export async function fetchPublicCaderno(handle: string) {
       displayName: string;
       bio: string;
       avatarColor: string;
+      avatarUrl: string | null;
       createdAt: string;
     };
     verses?: Poem[];
