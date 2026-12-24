@@ -7,11 +7,12 @@ import { AuthCard } from "@/components/auth-card";
 import { CadernoAuthNotice } from "@/components/caderno-auth-notice";
 import { EmptyVerses } from "@/components/empty-verses";
 import { ProfileAvatar } from "@/components/profile-avatar";
+import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
 import { useStory } from "@/components/story-provider";
 import { fileToAvatarDataUrl } from "@/lib/crop-avatar";
-import { AVATAR_COLORS, EMOTIONS } from "@/lib/emotions";
+import { AVATAR_COLORS, EMOTIONS, emotionFromColor } from "@/lib/emotions";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
@@ -97,9 +98,15 @@ export function CadernoScreen() {
                       />
                       <div className="min-w-0">
                         <span
-                          className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                          className="inline-flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold"
                           style={{ background: meta.color, color: meta.ink }}
                         >
+                          <SmilingFace
+                            emotion={poem.emotion}
+                            decorative
+                            plate
+                            className="h-6 w-6"
+                          />
                           {meta.label}
                         </span>
                         <p className="mt-1 truncate text-xs font-semibold text-neutral-500">
@@ -306,14 +313,21 @@ function ProfileEditor({
             <button
               key={color}
               type="button"
-              aria-label={`Cor ${color}`}
+              aria-label={`Mascote ${emotionFromColor(color)}`}
               onClick={() => setAvatarColor(color)}
               className={cn(
-                "h-8 w-8 rounded-full border-2 border-black",
+                "group flex h-10 w-10 items-center justify-center rounded-full border-2 border-black",
                 avatarColor === color ? "shadow-[3px_3px_0_#111]" : "",
               )}
               style={{ background: color }}
-            />
+            >
+              <SmilingFace
+                emotion={emotionFromColor(color)}
+                decorative
+                plate
+                className="h-8 w-8"
+              />
+            </button>
           ))}
         </div>
       </div>

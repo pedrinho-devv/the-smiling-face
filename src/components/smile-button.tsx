@@ -33,7 +33,7 @@ export function SmileButton({
         transition={{ type: "spring", stiffness: 380, damping: 14 }}
         className="inline-flex"
       >
-        <SmilingFace className="h-5 w-5" ink={active ? "#FFFFFF" : "#111111"} />
+        <SmilingFace decorative plate className="h-6 w-6" />
       </motion.span>
       <span>{active ? VOCAB.sorriu : VOCAB.sorrir}</span>
       <span className="tabular-nums">{count}</span>

@@ -5,7 +5,7 @@ import { GoogleMark } from "@/components/google-mark";
 import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
-import { AVATAR_COLORS } from "@/lib/emotions";
+import { AVATAR_COLORS, emotionFromColor } from "@/lib/emotions";
 import { VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
 
@@ -51,10 +51,14 @@ export function AuthCard({
     >
       <div className="mb-4 flex items-center gap-3">
         <div
-          className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black"
-          style={{ background: avatarColor }}
+          className="flex h-14 w-14 items-center justify-center rounded-full"
+          style={{ background: `${avatarColor}55` }}
         >
-          <SmilingFace className="h-8 w-8" />
+          <SmilingFace
+            emotion={emotionFromColor(avatarColor)}
+            className="h-14 w-14"
+            glow
+          />
         </div>
         <div>
           <p className="text-lg font-extrabold">{VOCAB.caderno}</p>
@@ -134,21 +138,28 @@ export function AuthCard({
             />
             <div>
               <p className="mb-2 text-xs font-bold uppercase tracking-wide">
-                Cor do rostinho
+                Rostinho
               </p>
               <div className="flex flex-wrap gap-2">
                 {AVATAR_COLORS.map((color) => (
                   <button
                     key={color}
                     type="button"
-                    aria-label={`Cor ${color}`}
+                    aria-label={`Mascote ${emotionFromColor(color)}`}
                     onClick={() => setAvatarColor(color)}
                     className={cn(
-                      "h-9 w-9 rounded-full border-2 border-black",
+                      "group flex h-11 w-11 items-center justify-center rounded-full border-2 border-black",
                       avatarColor === color ? "shadow-[3px_3px_0_#111]" : "",
                     )}
                     style={{ background: color }}
-                  />
+                  >
+                    <SmilingFace
+                      emotion={emotionFromColor(color)}
+                      decorative
+                      plate
+                      className="h-9 w-9"
+                    />
+                  </button>
                 ))}
               </div>
             </div>

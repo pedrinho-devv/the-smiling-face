@@ -1,10 +1,10 @@
 import { SmilingFace } from "@/components/smiling-face";
+import { emotionFromColor } from "@/lib/emotions";
 import { cn } from "@/lib/utils";
 
 export function ProfileAvatar({
   src,
   color = "#FFD400",
-  name,
   size = "md",
   anonymous = false,
   className,
@@ -17,19 +17,24 @@ export function ProfileAvatar({
   className?: string;
 }) {
   const dimension =
-    size === "lg" ? "h-20 w-20 text-2xl" : size === "sm" ? "h-11 w-11 text-sm" : "h-16 w-16 text-xl";
-  const initial = (name ?? "").replace(/^@/, "").trim().charAt(0).toUpperCase();
+    size === "lg" ? "h-20 w-20" : size === "sm" ? "h-11 w-11" : "h-16 w-16";
+  const faceSize =
+    size === "lg" ? "h-16 w-16" : size === "sm" ? "h-9 w-9" : "h-12 w-12";
+  const fallbackColor = color || "#FFD400";
 
-  if (anonymous) {
+  if (src && !anonymous) {
     return (
       <div
         className={cn(
-          "flex items-center justify-center overflow-hidden rounded-full border-2 border-black bg-white",
+          "flex items-center justify-center overflow-hidden rounded-full border-2 border-black",
           dimension,
           className,
         )}
+        style={{ background: fallbackColor }}
       >
-        <SmilingFace className={size === "lg" ? "h-12 w-12" : size === "sm" ? "h-8 w-8" : "h-10 w-10"} />
+        {/* Profile photos are user-provided data URLs or https links. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt="" className="h-full w-full object-cover" />
       </div>
     );
   }
@@ -37,19 +42,18 @@ export function ProfileAvatar({
   return (
     <div
       className={cn(
-        "flex items-center justify-center overflow-hidden rounded-full border-2 border-black font-extrabold text-black",
+        "flex items-center justify-center overflow-hidden rounded-full",
         dimension,
         className,
       )}
-      style={{ background: color || "#FFD400" }}
+      style={{ background: anonymous ? "#fffdf8" : `${fallbackColor}55` }}
     >
-      {src ? (
-        // Profile photos are user-provided data URLs or https links.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="h-full w-full object-cover" />
-      ) : (
-        <span aria-hidden="true">{initial || "?"}</span>
-      )}
+      <SmilingFace
+        emotion={anonymous ? "default" : emotionFromColor(fallbackColor)}
+        decorative
+        glow={!anonymous}
+        className={faceSize}
+      />
     </div>
   );
 }

@@ -37,6 +37,31 @@ body {
   font-family: var(--font-fraunces), Fraunces, Georgia, serif;
 }
 
+.mascot-face {
+  transition:
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+.mascot-bob {
+  animation: mascot-bob 2.4s ease-in-out infinite;
+}
+
+.group:hover .mascot-face,
+.mascot-face:hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 .story-preview {
   background:
     linear-gradient(135deg, rgba(255, 255, 255, 0.35), transparent 40%),
@@ -73,7 +98,15 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .wave-bar,
-  .story-preview {
+  .story-preview,
+  .mascot-bob {
     animation: none;
+  }
+
+  .mascot-face,
+  .group:hover .mascot-face,
+  .mascot-face:hover {
+    transition: none;
+    transform: none;
   }
 }

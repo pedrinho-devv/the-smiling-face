@@ -71,10 +71,15 @@ export function GavetasScreen() {
             <>
               <div className="mb-4 flex items-center gap-3 pr-8">
                 <div
-                  className="flex h-12 w-12 items-center justify-center rounded-full border-2 border-black"
-                  style={{ background: active.color }}
+                  className="flex h-16 w-16 items-center justify-center rounded-full"
+                  style={{ background: `${active.color}33` }}
                 >
-                  <SmilingFace emotion={active.id} />
+                  <SmilingFace
+                    emotion={active.id}
+                    plate
+                    className="h-14 w-14"
+                    glow
+                  />
                 </div>
                 <div>
                   <SheetTitle>{active.label}</SheetTitle>

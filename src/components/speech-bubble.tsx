@@ -42,7 +42,6 @@ export function SpeechBubble({
             name={poem.authorDisplayName ?? poem.authorHandle ?? poem.author}
             anonymous={poem.isAnonymous || !poem.authorHandle}
             size="sm"
-            className="border-black/80"
           />
           <div className="min-w-0 flex-1">
             {canOpenHandle ? (
