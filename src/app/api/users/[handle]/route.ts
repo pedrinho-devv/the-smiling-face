@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { getActorKey, normalizeHandle } from "@/lib/auth";
-import { getSql, hasDatabase } from "@/lib/db";
+import { getActorKey, isValidHandle, normalizeHandle } from "@/lib/auth";
+import { ensureUserSchema, getSql, hasDatabase } from "@/lib/db";
 import { mapVerse, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -11,6 +11,9 @@ type RouteContext = { params: Promise<{ handle: string }> };
 export async function GET(_request: Request, context: RouteContext) {
   const { handle: raw } = await context.params;
   const handle = normalizeHandle(decodeURIComponent(raw));
+  if (!isValidHandle(handle)) {
+    return NextResponse.json({ error: "Esse caderno ainda não existe." }, { status: 404 });
+  }
 
   if (!hasDatabase()) {
     return NextResponse.json({ error: "Sem banco agora.", fallback: true }, { status: 503 });
@@ -20,10 +23,11 @@ export async function GET(_request: Request, context: RouteContext) {
   if (!sql) {
     return NextResponse.json({ error: "Banco indisponível.", fallback: true }, { status: 503 });
   }
+  await ensureUserSchema();
 
   const { actorKey, user } = await getActorKey();
   const users = await sql`
-    SELECT id, handle, display_name, bio, avatar_color, created_at
+    SELECT id, handle, display_name, bio, avatar_color, avatar_url, created_at
     FROM users
     WHERE handle = ${handle}
     LIMIT 1
@@ -36,12 +40,16 @@ export async function GET(_request: Request, context: RouteContext) {
         display_name: string;
         bio: string;
         avatar_color: string;
+        avatar_url: string | null;
         created_at: string | Date;
       }
     | undefined;
 
   const verses = (await sql`
     SELECT v.*,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_url END AS author_avatar_url,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.avatar_color END AS author_avatar_color,
+      CASE WHEN v.is_anonymous THEN NULL ELSE u.display_name END AS author_display_name,
       COALESCE(
         ARRAY(
           SELECT r.kind FROM verse_reactions r
@@ -50,6 +58,7 @@ export async function GET(_request: Request, context: RouteContext) {
         ARRAY[]::text[]
       ) AS my_reactions
     FROM verses v
+    LEFT JOIN users u ON u.id = v.user_id
     WHERE v.is_public = true
       AND v.is_anonymous = false
       AND v.author_handle = ${handle}
@@ -67,6 +76,7 @@ export async function GET(_request: Request, context: RouteContext) {
           displayName: profile.display_name,
           bio: profile.bio,
           avatarColor: profile.avatar_color,
+          avatarUrl: profile.avatar_url,
           createdAt:
             profile.created_at instanceof Date
               ? profile.created_at.toISOString()
@@ -77,6 +87,7 @@ export async function GET(_request: Request, context: RouteContext) {
           displayName: handle.replace(/[._]/g, " "),
           bio: "Versos abertos no varal.",
           avatarColor: "#FFD400",
+          avatarUrl: null,
           createdAt: verses[0]?.created_at
             ? new Date(verses[0].created_at).toISOString()
             : new Date().toISOString(),

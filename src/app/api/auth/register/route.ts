@@ -50,7 +50,7 @@ export async function POST(request: Request) {
 
   if (!isValidHandle(handle)) {
     return NextResponse.json(
-      { error: "O @handle precisa ter 3 a 24 letras minúsculas, números ou _." },
+      { error: "O @handle precisa ter 2 a 30 letras minúsculas, números, ponto, hífen ou _." },
       { status: 400 },
     );
   }
@@ -88,6 +88,7 @@ export async function POST(request: Request) {
       display_name: displayName,
       bio,
       avatar_color: avatarColor,
+      avatar_url: null,
       created_at: new Date(),
     },
     counts,

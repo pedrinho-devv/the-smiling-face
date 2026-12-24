@@ -324,12 +324,32 @@ export async function logoutInStore() {
 
 export async function updateProfileInStore(input: {
   displayName?: string;
+  handle?: string;
   bio?: string;
   avatarColor?: string;
+  avatarUrl?: string | null;
 }) {
   const result = await updateProfile(input);
   if (result.ok && result.user) {
     currentUser = result.user;
+    const current = ensureClientStore();
+    commit({
+      ...current,
+      handle: result.user.handle,
+    });
+    if (current.source === "remote") {
+      const remote = await fetchVerses("all");
+      if (remote.verses) {
+        commit({
+          ...ensureClientStore(),
+          poems: remote.verses,
+          handle: result.user.handle,
+          savedIds: remote.verses
+            .filter((poem) => poem.myReactions.includes("saved"))
+            .map((poem) => poem.id),
+        });
+      }
+    }
     emit();
   }
   return result;

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { AppHeader } from "@/components/app-header";
 import { EmptyVerses } from "@/components/empty-verses";
 import { PoemActions } from "@/components/poem-actions";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
@@ -85,24 +86,35 @@ export function BuscarScreen() {
               key={poem.id}
               className="rounded-[22px] border-2 border-black bg-white p-4"
             >
-              <span
-                className="inline-flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold"
-                style={{ background: meta.color, color: meta.ink }}
-              >
-                <SmilingFace
-                  emotion={poem.emotion}
-                  decorative
-                  plate
-                  className="h-6 w-6"
+              <div className="flex items-center gap-3">
+                <ProfileAvatar
+                  src={poem.authorAvatarUrl}
+                  color={poem.authorAvatarColor}
+                  name={poem.authorDisplayName ?? poem.authorHandle ?? poem.author}
+                  anonymous={poem.isAnonymous || !poem.authorHandle}
+                  size="sm"
                 />
-                {meta.label}
-              </span>
+                <div className="min-w-0">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold"
+                    style={{ background: meta.color, color: meta.ink }}
+                  >
+                    <SmilingFace
+                      emotion={poem.emotion}
+                      decorative
+                      plate
+                      className="h-6 w-6"
+                    />
+                    {meta.label}
+                  </span>
+                  <p className="mt-1 truncate text-xs font-semibold text-neutral-500">
+                    {poem.author}
+                    {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
+                  </p>
+                </div>
+              </div>
               <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
                 {poem.text}
-              </p>
-              <p className="mt-2 text-xs font-semibold text-neutral-500">
-                {poem.author}
-                {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
               </p>
               <div className="mt-3">
                 <PoemActions poem={poem} />

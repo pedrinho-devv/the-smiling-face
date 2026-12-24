@@ -33,7 +33,7 @@ Os termos da interface ficam em `src/lib/vocabulary.ts`:
 - **Gavetas** — gavetas táteis coloridas, incluindo versos privados de quem está logado
 - **Varal** — feed coletivo em bolhas, com Sorrir, Bilhetes e Story
 - **Buscar** — busca fuzzy com Fuse.js
-- **Meu Caderno** — criar conta, entrar, editar perfil, filtrar e mudar visibilidade
+- **Meu Caderno** — criar conta, entrar, editar nome, @usuário, bio, cor e foto, filtrar e mudar visibilidade
 - **Stories** — prévia 9:16 e PNG real 1080×1920
 - **Mascotes** — família de mochis translúcidos em `public/mascots/`, um para cada emoção
 

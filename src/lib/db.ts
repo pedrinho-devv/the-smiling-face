@@ -1,7 +1,7 @@
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 let cached: NeonQueryFunction<false, false> | null = null;
-let googleColumnsReady: Promise<void> | null = null;
+let schemaReady: Promise<void> | null = null;
 
 export function hasDatabase() {
   return Boolean(process.env.DATABASE_URL);
@@ -16,17 +16,32 @@ export function getSql() {
   return cached;
 }
 
-export async function ensureGoogleAuthColumns() {
-  if (!googleColumnsReady) {
-    googleColumnsReady = (async () => {
+export async function ensureUserSchema() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
       const sql = getSql();
       if (!sql) return;
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT UNIQUE`;
       await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email TEXT`;
+      await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT`;
+      await sql`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_handle_check`;
+      try {
+        await sql`
+          ALTER TABLE users
+          ADD CONSTRAINT users_handle_check
+          CHECK (handle ~ '^[a-z0-9._-]{2,30}$')
+        `;
+      } catch {
+        // Another instance may have recreated the constraint first.
+      }
     })().catch((error) => {
-      googleColumnsReady = null;
+      schemaReady = null;
       throw error;
     });
   }
-  return googleColumnsReady;
+  return schemaReady;
+}
+
+export async function ensureGoogleAuthColumns() {
+  return ensureUserSchema();
 }

@@ -8,7 +8,7 @@ import {
 } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
 import type { VerseScope } from "@/lib/types";
-import { dbEmotion, listVerses, mapVerse, type VerseRow } from "@/lib/verses";
+import { dbEmotion, listVerses, mapVerse, withAuthorProfile, type VerseRow } from "@/lib/verses";
 import { VOCAB } from "@/lib/vocabulary";
 
 export const runtime = "nodejs";
@@ -114,7 +114,16 @@ export async function POST(request: Request) {
   `) as VerseRow[];
 
   const verse = mapVerse(
-    { ...rows[0], my_reactions: [] },
+    withAuthorProfile(
+      { ...rows[0], my_reactions: [] },
+      user && !isAnonymous
+        ? {
+            displayName: user.displayName,
+            avatarUrl: user.avatarUrl,
+            avatarColor: user.avatarColor,
+          }
+        : null,
+    ),
     user?.id ?? null,
   );
 

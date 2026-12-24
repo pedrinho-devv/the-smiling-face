@@ -49,8 +49,10 @@ export async function logoutAccount() {
 
 export async function updateProfile(input: {
   displayName?: string;
+  handle?: string;
   bio?: string;
   avatarColor?: string;
+  avatarUrl?: string | null;
 }) {
   const response = await fetch("/api/auth/me", {
     method: "PATCH",
@@ -116,7 +118,7 @@ export async function reactToVerse(id: string, kind: ReactionKind) {
 }
 
 export async function fetchPublicCaderno(handle: string) {
-  const response = await fetch(`/api/users/${encodeURIComponent(handle)}`, {
+  const response = await fetch(`/api/users/${encodeURIComponent(handle).replace(/\./g, "%2E")}`, {
     credentials: "include",
   });
   const data = await parseJson<{
@@ -125,6 +127,7 @@ export async function fetchPublicCaderno(handle: string) {
       displayName: string;
       bio: string;
       avatarColor: string;
+      avatarUrl: string | null;
       createdAt: string;
     };
     verses?: Poem[];

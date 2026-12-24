@@ -6,6 +6,7 @@ import { AppHeader } from "@/components/app-header";
 import { EmptyVerses } from "@/components/empty-verses";
 import { FolderCard } from "@/components/folder-card";
 import { PoemActions } from "@/components/poem-actions";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { SmilingFace } from "@/components/smiling-face";
 import { useApp } from "@/components/app-provider";
 import {
@@ -102,12 +103,21 @@ export function GavetasScreen() {
                     transition={{ delay: index * 0.04 }}
                     className="rounded-[22px] border-2 border-black bg-white p-4"
                   >
+                    <div className="mb-3 flex items-center gap-3">
+                      <ProfileAvatar
+                        src={poem.authorAvatarUrl}
+                        color={poem.authorAvatarColor}
+                        name={poem.authorDisplayName ?? poem.authorHandle ?? poem.author}
+                        anonymous={poem.isAnonymous || !poem.authorHandle}
+                        size="sm"
+                      />
+                      <p className="min-w-0 truncate text-xs font-semibold text-neutral-500">
+                        {poem.author} · {formatRelativeTime(poem.createdAt)}
+                        {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
+                      </p>
+                    </div>
                     <p className="whitespace-pre-wrap font-serif text-lg leading-snug">
                       {poem.text}
-                    </p>
-                    <p className="mt-2 text-xs font-semibold text-neutral-500">
-                      {poem.author} · {formatRelativeTime(poem.createdAt)}
-                      {!poem.isPublic ? ` · ${VOCAB.soPraMim}` : ""}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {BILHETES.map((bilhete) => (

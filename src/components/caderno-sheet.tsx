@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { SpeechBubble } from "@/components/speech-bubble";
-import { SmilingFace } from "@/components/smiling-face";
 import {
   Sheet,
   SheetContent,
@@ -10,7 +10,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { fetchPublicCaderno } from "@/lib/api";
-import { emotionFromColor } from "@/lib/emotions";
 import type { Poem } from "@/lib/types";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -38,6 +37,7 @@ function CadernoSheetBody({ handle }: { handle: string }) {
     displayName: string;
     bio: string;
     avatarColor: string;
+    avatarUrl: string | null;
   } | null>(null);
   const [verses, setVerses] = useState<Poem[]>([]);
 
@@ -73,16 +73,12 @@ function CadernoSheetBody({ handle }: { handle: string }) {
       ) : profile ? (
         <div className="mt-4 space-y-4 overflow-y-auto pb-6">
           <div className="flex items-center gap-3 rounded-[24px] border-2 border-black bg-white p-3">
-            <div
-              className="flex h-16 w-16 items-center justify-center rounded-full"
-              style={{ background: `${profile.avatarColor}55` }}
-            >
-              <SmilingFace
-                emotion={emotionFromColor(profile.avatarColor)}
-                className="h-16 w-16"
-                glow
-              />
-            </div>
+            <ProfileAvatar
+              src={profile.avatarUrl}
+              color={profile.avatarColor}
+              name={profile.displayName}
+              size="md"
+            />
             <div>
               <p className="text-lg font-extrabold">{profile.displayName}</p>
               <p className="text-xs font-semibold text-neutral-500">@{profile.handle}</p>

@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth";
 import { getSql, hasDatabase } from "@/lib/db";
 import { REACTION_KINDS, type ReactionKind } from "@/lib/types";
-import { getVerseById, mapVerse, reactionColumn, type VerseRow } from "@/lib/verses";
+import { getVerseById, getVerseWithAuthor, reactionColumn, type VerseRow } from "@/lib/verses";
 
 export const runtime = "nodejs";
 
@@ -81,18 +81,15 @@ export async function POST(request: Request, context: RouteContext) {
     [active ? 1 : -1, id],
   )) as VerseRow[];
 
-  const reactions = (await sql`
-    SELECT kind FROM verse_reactions
-    WHERE verse_id = ${id} AND actor_key = ${actor.actorKey}
-  `) as { kind: string }[];
+  const mapped = await getVerseWithAuthor(id, {
+    actorKey: actor.actorKey,
+    userId: actor.user?.id ?? null,
+  });
 
   const response = NextResponse.json({
     active,
     kind,
-    verse: mapVerse(
-      { ...updated[0], my_reactions: reactions.map((row) => row.kind) },
-      actor.user?.id ?? null,
-    ),
+    verse: mapped,
     counts: {
       smilesCount: updated[0].smiles_count,
       whisperTouched: updated[0].whisper_touched,
