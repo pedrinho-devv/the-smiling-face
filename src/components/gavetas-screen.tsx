@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { AppHeader } from "@/components/app-header";
+import { EmptyVerses } from "@/components/empty-verses";
 import { FolderCard } from "@/components/folder-card";
 import { PoemActions } from "@/components/poem-actions";
 import { SmilingFace } from "@/components/smiling-face";
@@ -41,6 +42,14 @@ export function GavetasScreen() {
         Cada gaveta guarda um jeito de sorrir por dentro. As suas, mesmo as
         privadas, também moram aqui.
       </p>
+      {poems.length === 0 ? (
+        <div className="mb-6">
+          <EmptyVerses
+            title="As gavetas ainda estão vazias."
+            description="Escreva o primeiro verso em Hoje. Ele encontra a gaveta da emoção que você escolher."
+          />
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-x-3 gap-y-8">
         {grouped.map(({ emotion, items }) => (
           <FolderCard
@@ -69,11 +78,17 @@ export function GavetasScreen() {
                 <div>
                   <SheetTitle>{active.label}</SheetTitle>
                   <SheetDescription>
-                    {activePoems.length} versos · {active.description}
+                    {activePoems.length} {activePoems.length === 1 ? "verso" : "versos"} · {active.description}
                   </SheetDescription>
                 </div>
               </div>
               <div className="space-y-3 overflow-y-auto pb-6">
+                {activePoems.length === 0 ? (
+                  <EmptyVerses
+                    title="Essa gaveta ainda está vazia."
+                    description="Quando o primeiro verso dessa emoção chegar, ele aparece aqui."
+                  />
+                ) : null}
                 {activePoems.map((poem, index) => (
                   <motion.article
                     key={poem.id}

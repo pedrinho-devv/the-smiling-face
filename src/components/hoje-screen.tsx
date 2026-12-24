@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 const MAX_CHARS = 500;
 
 export function HojeScreen() {
-  const { publishPoem, user } = useApp();
+  const { publishPoem, user, publicPoems, ready } = useApp();
   const { openStory } = useStory();
   const heroRef = useRef<HTMLElement>(null);
   const faceRef = useRef<HTMLDivElement>(null);
@@ -257,6 +257,15 @@ export function HojeScreen() {
           </MagneticButton>
         </div>
       </motion.section>
+
+      {ready && publicPoems.length === 0 && !published ? (
+        <section className="rounded-[28px] border-2 border-black bg-white p-4">
+          <p className="text-sm font-bold">O varal está pronto para o primeiro verso.</p>
+          <p className="mt-1 text-sm text-neutral-600">
+            Escreva o seu, escolha a emoção e solte no {VOCAB.varal}.
+          </p>
+        </section>
+      ) : null}
 
       {published ? (
         <section className="rounded-[28px] border-2 border-black bg-white p-4">

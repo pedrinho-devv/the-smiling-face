@@ -1,8 +1,11 @@
-import { SEED_POEMS } from "@/lib/seed";
 import type { AppStore, Poem, ReactionKind, WhisperId } from "@/lib/types";
 import { VOCAB } from "@/lib/vocabulary";
 
 export const STORAGE_KEY = "smiling-face:v1";
+
+function isLegacySeedId(id: string) {
+  return id.startsWith("seed-");
+}
 
 export function normalizePoem(poem: Partial<Poem> & Pick<Poem, "id" | "text" | "author" | "emotion" | "createdAt">): Poem {
   const emotion = poem.emotion === ("empaz" as Poem["emotion"]) ? "em-paz" : poem.emotion;
@@ -28,15 +31,7 @@ export function normalizePoem(poem: Partial<Poem> & Pick<Poem, "id" | "text" | "
 export function createInitialStore(): AppStore {
   return {
     version: 2,
-    poems: SEED_POEMS.map((poem) =>
-      normalizePoem({
-        ...poem,
-        isPublic: true,
-        isAnonymous: poem.author === "Anônimo",
-        smilesCount: 0,
-        myReactions: [],
-      }),
-    ),
+    poems: [],
     savedIds: [],
     myWhispers: {},
     mySmiles: [],
@@ -56,31 +51,50 @@ export function loadStore(): AppStore {
     if (!raw) return createInitialStore();
 
     const parsed = JSON.parse(raw) as Partial<AppStore> & { poems?: Poem[] };
-    const seedIds = new Set(SEED_POEMS.map((poem) => poem.id));
     const storedPoems = Array.isArray(parsed.poems) ? parsed.poems : [];
-    const mine = storedPoems
-      .filter((poem) => !seedIds.has(poem.id))
+    const poems = storedPoems
+      .filter((poem) => poem?.id && !isLegacySeedId(poem.id))
       .map((poem) => normalizePoem(poem));
-    const mergedSeeds = SEED_POEMS.map((seed) => {
-      const stored = storedPoems.find((poem) => poem.id === seed.id);
-      return stored
-        ? normalizePoem({ ...seed, whispers: stored.whispers ?? seed.whispers, smilesCount: stored.smilesCount })
-        : normalizePoem(seed);
-    });
+    const keptIds = new Set(poems.map((poem) => poem.id));
+    const savedIds = (Array.isArray(parsed.savedIds) ? parsed.savedIds : []).filter(
+      (id) => keptIds.has(id) && !isLegacySeedId(id),
+    );
+    const myWhispers =
+      parsed.myWhispers && typeof parsed.myWhispers === "object"
+        ? Object.fromEntries(
+            Object.entries(parsed.myWhispers).filter(
+              ([id]) => keptIds.has(id) && !isLegacySeedId(id),
+            ),
+          )
+        : {};
+    const mySmiles = (Array.isArray(parsed.mySmiles) ? parsed.mySmiles : []).filter(
+      (id) => keptIds.has(id) && !isLegacySeedId(id),
+    );
 
-    return {
+    const store: AppStore = {
       version: 2,
-      poems: [...mine, ...mergedSeeds],
-      savedIds: Array.isArray(parsed.savedIds) ? parsed.savedIds : [],
-      myWhispers:
-        parsed.myWhispers && typeof parsed.myWhispers === "object"
-          ? parsed.myWhispers
-          : {},
-      mySmiles: Array.isArray(parsed.mySmiles) ? parsed.mySmiles : [],
+      poems,
+      savedIds,
+      myWhispers,
+      mySmiles,
       muralUnlocked: true,
       handle: typeof parsed.handle === "string" ? parsed.handle : "",
       source: "local",
     };
+
+    const hadLegacySeeds =
+      storedPoems.some((poem) => poem?.id && isLegacySeedId(poem.id)) ||
+      (Array.isArray(parsed.savedIds) && parsed.savedIds.some(isLegacySeedId)) ||
+      (Array.isArray(parsed.mySmiles) && parsed.mySmiles.some(isLegacySeedId)) ||
+      (parsed.myWhispers &&
+        typeof parsed.myWhispers === "object" &&
+        Object.keys(parsed.myWhispers).some(isLegacySeedId));
+
+    if (hadLegacySeeds) {
+      saveStore(store);
+    }
+
+    return store;
   } catch {
     return createInitialStore();
   }

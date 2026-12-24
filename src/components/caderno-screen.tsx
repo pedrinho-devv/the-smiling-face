@@ -5,6 +5,7 @@ import { Sparkles, Trash2 } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
 import { AuthCard } from "@/components/auth-card";
 import { CadernoAuthNotice } from "@/components/caderno-auth-notice";
+import { EmptyVerses } from "@/components/empty-verses";
 import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
@@ -69,7 +70,14 @@ export function CadernoScreen() {
 
           <div className="space-y-3">
             {visible.length === 0 ? (
-              <p className="text-sm text-neutral-600">Nenhum verso nesse filtro ainda.</p>
+              myPoems.length === 0 ? (
+                <EmptyVerses
+                  title="Seu caderno ainda está em branco."
+                  description="Escreva o primeiro verso em Hoje. Ele pode ir para o Varal ou ficar só pra você, na Gaveta."
+                />
+              ) : (
+                <p className="text-sm text-neutral-600">Nenhum verso nesse filtro ainda.</p>
+              )
             ) : (
               visible.map((poem) => {
                 const meta = EMOTIONS[poem.emotion];
