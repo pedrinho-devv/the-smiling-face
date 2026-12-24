@@ -35,6 +35,7 @@ Os termos da interface ficam em `src/lib/vocabulary.ts`:
 - **Buscar** — busca fuzzy com Fuse.js
 - **Meu Caderno** — criar conta, entrar, editar perfil, filtrar e mudar visibilidade
 - **Stories** — prévia 9:16 e PNG real 1080×1920
+- **Mascotes** — família de mochis translúcidos em `public/mascots/`, um para cada emoção
 
 ## Stack
 

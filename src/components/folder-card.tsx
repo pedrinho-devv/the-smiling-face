@@ -25,7 +25,7 @@ export function FolderCard({
       whileTap={{ scale: 0.98 }}
       className="group relative block w-full text-left"
     >
-      <div className="relative mx-auto h-[188px] w-full max-w-[220px]">
+      <div className="relative mx-auto h-[204px] w-full max-w-[220px]">
         {peeks.map((poem, index) => (
           <motion.div
             key={poem.id}
@@ -54,8 +54,14 @@ export function FolderCard({
           <p className="mt-1 text-xs font-semibold opacity-80">
             {poems.length} {poems.length === 1 ? "verso" : "versos"}
           </p>
-          <div className="absolute bottom-2 right-2 rounded-full bg-white/80 p-0.5">
-            <SmilingFace emotion={emotion} className="h-7 w-7" />
+          <div className="absolute bottom-2.5 right-2.5">
+            <SmilingFace
+              emotion={emotion}
+              decorative
+              plate
+              className="h-14 w-14"
+              glow
+            />
           </div>
         </div>
       </div>

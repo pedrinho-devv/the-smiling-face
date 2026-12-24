@@ -36,8 +36,8 @@ export function SpeechBubble({
         style={{ background: emotion.color, color: emotion.ink }}
       >
         <div className="mb-3 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/80">
-            <SmilingFace emotion={poem.emotion} className="h-8 w-8" />
+          <div className="flex h-12 w-12 items-center justify-center">
+            <SmilingFace emotion={poem.emotion} plate className="h-12 w-12" glow />
           </div>
           <div className="min-w-0 flex-1">
             {canOpenHandle ? (

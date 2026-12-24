@@ -145,8 +145,8 @@ export function HojeScreen() {
           <SparkSticker className="hero-sticker" />
           <HeartSticker className="hero-sticker" />
           <MoonSticker className="hero-sticker" />
-          <div ref={faceRef} className="ml-auto rounded-full bg-white p-1">
-            <SmilingFace emotion={emotion} className="h-9 w-9" />
+          <div ref={faceRef} className="ml-auto">
+            <SmilingFace emotion={emotion} className="h-14 w-14" glow />
           </div>
         </div>
       </section>
@@ -163,7 +163,7 @@ export function HojeScreen() {
               onClick={() => setEmotion(item.id)}
               whileTap={{ scale: 0.96 }}
               className={cn(
-                "rounded-2xl border-2 border-black px-2 py-2 text-xs font-extrabold",
+                "group flex flex-col items-center gap-1 rounded-2xl border-2 border-black px-2 py-2 text-xs font-extrabold",
                 emotion === item.id ? "shadow-[3px_3px_0_#111]" : "opacity-80",
               )}
               style={{
@@ -171,6 +171,12 @@ export function HojeScreen() {
                 color: item.ink,
               }}
             >
+              <SmilingFace
+                emotion={item.id}
+                decorative
+                plate
+                className="h-12 w-12"
+              />
               {item.label}
             </motion.button>
           ))}
@@ -185,7 +191,7 @@ export function HojeScreen() {
       >
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <SmilingFace emotion={emotion} className="h-9 w-9" ink={meta.ink} />
+            <SmilingFace emotion={emotion} plate className="h-12 w-12" glow />
             <div>
               <p className="text-sm font-extrabold">{meta.label}</p>
               <p className="text-[11px] font-semibold opacity-70">

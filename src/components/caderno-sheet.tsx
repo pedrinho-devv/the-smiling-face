@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { fetchPublicCaderno } from "@/lib/api";
+import { emotionFromColor } from "@/lib/emotions";
 import type { Poem } from "@/lib/types";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -73,10 +74,14 @@ function CadernoSheetBody({ handle }: { handle: string }) {
         <div className="mt-4 space-y-4 overflow-y-auto pb-6">
           <div className="flex items-center gap-3 rounded-[24px] border-2 border-black bg-white p-3">
             <div
-              className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-black"
-              style={{ background: profile.avatarColor }}
+              className="flex h-16 w-16 items-center justify-center rounded-full"
+              style={{ background: `${profile.avatarColor}55` }}
             >
-              <SmilingFace className="h-9 w-9" />
+              <SmilingFace
+                emotion={emotionFromColor(profile.avatarColor)}
+                className="h-16 w-16"
+                glow
+              />
             </div>
             <div>
               <p className="text-lg font-extrabold">{profile.displayName}</p>

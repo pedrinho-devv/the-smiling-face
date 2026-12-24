@@ -10,7 +10,7 @@ import { SmilingFace } from "@/components/smiling-face";
 import { Input } from "@/components/ui/input";
 import { useApp } from "@/components/app-provider";
 import { useStory } from "@/components/story-provider";
-import { AVATAR_COLORS, EMOTIONS } from "@/lib/emotions";
+import { AVATAR_COLORS, EMOTIONS, emotionFromColor } from "@/lib/emotions";
 import { formatRelativeTime } from "@/lib/relative-time";
 import { VOCAB } from "@/lib/vocabulary";
 import { cn } from "@/lib/utils";
@@ -87,9 +87,15 @@ export function CadernoScreen() {
                     className="rounded-[22px] border-2 border-black bg-white p-4"
                   >
                     <span
-                      className="inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold"
+                      className="inline-flex items-center gap-1 rounded-full py-0.5 pl-0.5 pr-2 text-[11px] font-extrabold"
                       style={{ background: meta.color, color: meta.ink }}
                     >
+                      <SmilingFace
+                        emotion={poem.emotion}
+                        decorative
+                        plate
+                        className="h-6 w-6"
+                      />
                       {meta.label}
                     </span>
                     <p className="mt-2 whitespace-pre-wrap font-serif text-lg leading-snug">
@@ -170,10 +176,14 @@ function ProfileEditor({
     <section className="rounded-[28px] border-2 border-black bg-white p-4 shadow-[6px_6px_0_#111]">
       <div className="flex items-start gap-3">
         <div
-          className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-black"
-          style={{ background: user.avatarColor }}
+          className="flex h-[72px] w-[72px] items-center justify-center rounded-full"
+          style={{ background: `${user.avatarColor}55` }}
         >
-          <SmilingFace className="h-10 w-10" />
+          <SmilingFace
+            emotion={emotionFromColor(user.avatarColor)}
+            className="h-[72px] w-[72px]"
+            glow
+          />
         </div>
         <div className="min-w-0 flex-1">
           <Input
@@ -197,14 +207,21 @@ function ProfileEditor({
           <button
             key={color}
             type="button"
-            aria-label={`Cor ${color}`}
+            aria-label={`Mascote ${emotionFromColor(color)}`}
             onClick={() => void saveProfile(color)}
             className={cn(
-              "h-8 w-8 rounded-full border-2 border-black",
+              "group flex h-10 w-10 items-center justify-center rounded-full border-2 border-black",
               user.avatarColor === color ? "shadow-[3px_3px_0_#111]" : "",
             )}
             style={{ background: color }}
-          />
+          >
+            <SmilingFace
+              emotion={emotionFromColor(color)}
+              decorative
+              plate
+              className="h-8 w-8"
+            />
+          </button>
         ))}
       </div>
       <div className="mt-4 flex gap-2">
