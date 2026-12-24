@@ -3,7 +3,7 @@ import {
   createSession,
   findAdminByEmail,
   getVerseCounts,
-  MAX_PASSWORD_LENGTH,
+  MAX_LOGIN_PASSWORD_LENGTH,
   SESSION_COOKIE,
   sessionCookieOptions,
   toPublicUser,
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   const email = asTrimmedString(parsed.body.email, 120);
   const password = typeof parsed.body.password === "string" ? parsed.body.password : null;
-  if (!email || password === null || password.length > MAX_PASSWORD_LENGTH) {
+  if (!email || password === null || password.length > MAX_LOGIN_PASSWORD_LENGTH) {
     return jsonError(INVALID, 401);
   }
 

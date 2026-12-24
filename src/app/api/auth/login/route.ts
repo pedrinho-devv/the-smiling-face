@@ -6,7 +6,7 @@ import {
   getVerseCounts,
   isGooglePasswordHash,
   looksLikeEmail,
-  MAX_PASSWORD_LENGTH,
+  MAX_LOGIN_PASSWORD_LENGTH,
   normalizeHandle,
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   const identifier =
     asTrimmedString(parsed.body.email, 120) || asTrimmedString(parsed.body.handle, 120);
   const password = typeof parsed.body.password === "string" ? parsed.body.password : null;
-  if (!identifier || password === null || password.length > MAX_PASSWORD_LENGTH) {
+  if (!identifier || password === null || password.length > MAX_LOGIN_PASSWORD_LENGTH) {
     return jsonError("Handle ou senha não combinam.", 401);
   }
 

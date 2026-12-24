@@ -15,6 +15,7 @@ export const SESSION_DAYS = 30;
 const SCRYPT_KEYLEN = 64;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+export const MAX_LOGIN_PASSWORD_LENGTH = 1024;
 const VISITOR_ID_RE = /^[a-f0-9]{32}$/;
 const SESSION_TOKEN_RE = /^[a-f0-9]{64}$/;
 const DUMMY_PASSWORD_HASH = hashPassword("timing-safe-dummy-password");
