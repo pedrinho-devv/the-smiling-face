@@ -164,7 +164,7 @@ export function HojeScreen() {
         <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em]">
           Escolha a emoção
         </p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
           {EMOTION_LIST.map((item) => (
             <motion.button
               key={item.id}
@@ -172,7 +172,7 @@ export function HojeScreen() {
               onClick={() => setEmotion(item.id)}
               whileTap={{ scale: 0.96 }}
               className={cn(
-                "group flex flex-col items-center gap-1 rounded-2xl border-2 border-black px-2 py-2 text-xs font-extrabold",
+                "group flex flex-col items-center gap-1 rounded-2xl border-2 border-black px-1 py-2 text-[10px] font-extrabold leading-tight sm:px-2 sm:text-xs",
                 emotion === item.id ? "shadow-[3px_3px_0_#111]" : "opacity-80",
               )}
               style={{
@@ -184,7 +184,7 @@ export function HojeScreen() {
                 emotion={item.id}
                 decorative
                 plate
-                className="h-12 w-12"
+                className="h-10 w-10 sm:h-12 sm:w-12"
               />
               {item.label}
             </motion.button>

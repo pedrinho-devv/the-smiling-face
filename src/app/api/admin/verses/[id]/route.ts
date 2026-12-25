@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { mapAdminVerse, requireAdminUser } from "@/lib/admin";
-import { getSql } from "@/lib/db";
+import { ensureVerseSchema, getSql } from "@/lib/db";
 import { asBoolean, asTrimmedString, jsonError, readJsonObject, rejectCrossOrigin } from "@/lib/http";
 import { dbEmotion } from "@/lib/verses";
 
@@ -49,7 +49,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     body.emotion === undefined ? current.emotion : asTrimmedString(body.emotion, 24);
   const emotion = emotionRaw ? dbEmotion(emotionRaw) : null;
   if (!emotion) {
-    return jsonError("Escolha uma das 6 emoções.", 400);
+    return jsonError("Escolha uma das 8 emoções.", 400);
   }
 
   const isPublic =
@@ -62,6 +62,8 @@ export async function PATCH(request: Request, context: RouteContext) {
   const authorHandle = isAnonymous
     ? null
     : current.user_handle ?? current.author_handle;
+
+  await ensureVerseSchema();
 
   const rows = await sql`
     UPDATE verses

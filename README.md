@@ -29,7 +29,7 @@ Os termos da interface ficam em `src/lib/vocabulary.ts`:
 
 ## O que tem
 
-- **Hoje** — prompt poético, 6 emoções, editor, Captador de Voz (`pt-BR`) e visibilidade
+- **Hoje** — prompt poético, 8 emoções, editor, Captador de Voz (`pt-BR`) e visibilidade
 - **Gavetas** — gavetas táteis coloridas, incluindo versos privados de quem está logado
 - **Varal** — feed coletivo em bolhas, com Sorrir, Bilhetes e Story
 - **Buscar** — busca fuzzy com Fuse.js

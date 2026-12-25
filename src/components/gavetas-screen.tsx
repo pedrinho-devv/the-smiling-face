@@ -38,7 +38,7 @@ export function GavetasScreen() {
 
   return (
     <div>
-      <AppHeader title={VOCAB.gavetas} kicker="6 emoções" />
+      <AppHeader title={VOCAB.gavetas} kicker="8 emoções" />
       <p className="mb-6 text-sm text-neutral-600">
         Cada gaveta guarda um jeito de sorrir por dentro. As suas, mesmo as
         privadas, também moram aqui.
