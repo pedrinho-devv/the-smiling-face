@@ -1,6 +1,6 @@
 import { sanitizeAvatarUrl } from "@/lib/avatar";
 import { isEmotionId } from "@/lib/emotions";
-import { ensureUserSchema, getSql } from "@/lib/db";
+import { ensureUserSchema, ensureVerseSchema, getSql } from "@/lib/db";
 import type { EmotionId, Poem, ReactionKind, VerseScope, WhisperId } from "@/lib/types";
 import { VOCAB } from "@/lib/vocabulary";
 
@@ -111,6 +111,7 @@ export async function listVerses(options: {
   const sql = getSql();
   if (!sql) return [];
   await ensureUserSchema();
+  await ensureVerseSchema();
 
   const emotion = options.emotion ? dbEmotion(options.emotion) : null;
   const rawQuery = options.q?.trim().slice(0, 80) ?? "";
@@ -215,6 +216,7 @@ export async function getVerseWithAuthor(
   const sql = getSql();
   if (!sql) return null;
   await ensureUserSchema();
+  await ensureVerseSchema();
   const actorKey = options?.actorKey ?? "";
   const rows = (await sql`
     SELECT v.*,

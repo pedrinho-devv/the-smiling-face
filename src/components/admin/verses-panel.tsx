@@ -220,14 +220,14 @@ function VerseEditor({
           onChange={(event) => setContent(event.target.value.slice(0, 500))}
           className="min-h-[140px] w-full rounded-[18px] border-2 border-black bg-white p-3 font-serif text-base outline-none"
         />
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-4 gap-2">
           {EMOTION_LIST.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setEmotion(item.id)}
               className={cn(
-                "rounded-2xl border-2 border-black px-2 py-2 text-[11px] font-extrabold",
+                "rounded-2xl border-2 border-black px-1 py-2 text-[10px] font-extrabold leading-tight sm:px-2 sm:text-[11px]",
                 emotion === item.id ? "shadow-[3px_3px_0_#111]" : "",
               )}
               style={{ background: item.color, color: item.ink }}

@@ -27,6 +27,8 @@ const AVATAR_COLORS = [
   "#2E7CF6",
   "#C8B6FF",
   "#3DD598",
+  "#E63946",
+  "#FF6BA9",
   "#111111",
 ];
 

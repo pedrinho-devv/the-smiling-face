@@ -82,6 +82,28 @@ export const EMOTIONS: Record<EmotionId, Emotion> = {
     mascot: "/mascots/em-paz.webp",
     mascotAlt: "Mascote da emoção Em paz, um mochi verde sereno",
   },
+  natal: {
+    id: "natal",
+    label: "Natal",
+    color: "#E63946",
+    ink: "#FFFFFF",
+    folder: "#E63946",
+    folderDeep: "#C52834",
+    description: "Vermelho Natalino",
+    mascot: "/mascots/natal.webp",
+    mascotAlt: "Mascote da emoção Natal, um mochi vermelho de gorro e piscadinha",
+  },
+  romantico: {
+    id: "romantico",
+    label: "Romântico",
+    color: "#FF6BA9",
+    ink: "#2A0618",
+    folder: "#FF6BA9",
+    folderDeep: "#E2508D",
+    description: "Rosa Blush",
+    mascot: "/mascots/romantico.webp",
+    mascotAlt: "Mascote da emoção Romântico, um mochi rosa de olhos de coração",
+  },
 };
 
 export const EMOTION_LIST = Object.values(EMOTIONS);
@@ -112,4 +134,6 @@ export const AVATAR_COLORS = [
   "#2E7CF6",
   "#C8B6FF",
   "#3DD598",
+  "#E63946",
+  "#FF6BA9",
 ] as const;

@@ -6,7 +6,7 @@ import {
   VISITOR_COOKIE,
   visitorCookieOptions,
 } from "@/lib/auth";
-import { getSql, hasDatabase } from "@/lib/db";
+import { ensureVerseSchema, getSql, hasDatabase } from "@/lib/db";
 import {
   asBoolean,
   asOptionalString,
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
     return jsonError("O verso precisa ter entre 3 e 500 letras.", 400);
   }
   if (!emotion) {
-    return jsonError("Escolha uma das 6 emoções.", 400);
+    return jsonError("Escolha uma das 8 emoções.", 400);
   }
 
   const user = await getSessionUser();
@@ -128,6 +128,8 @@ export async function POST(request: Request) {
   if (!sql) {
     return jsonError("Banco indisponível.", 503, { fallback: true });
   }
+
+  await ensureVerseSchema();
 
   const id = randomUUID();
   const authorHandle = willBeAnonymous ? null : user?.handle ?? null;

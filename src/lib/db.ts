@@ -3,6 +3,7 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 let cached: NeonQueryFunction<false, false> | null = null;
 let schemaReady: Promise<void> | null = null;
 let adminSchemaReady: Promise<void> | null = null;
+let verseSchemaReady: Promise<void> | null = null;
 
 export function hasDatabase() {
   return Boolean(process.env.DATABASE_URL);
@@ -45,6 +46,42 @@ export async function ensureUserSchema() {
 
 export async function ensureGoogleAuthColumns() {
   return ensureUserSchema();
+}
+
+export async function ensureVerseSchema() {
+  if (!verseSchemaReady) {
+    verseSchemaReady = (async () => {
+      const sql = getSql();
+      if (!sql) return;
+      await sql`ALTER TABLE verses DROP CONSTRAINT IF EXISTS verses_emotion_check`;
+      try {
+        await sql`
+          ALTER TABLE verses
+          ADD CONSTRAINT verses_emotion_check
+          CHECK (
+            emotion = ANY (
+              ARRAY[
+                'leve'::text,
+                'ironico'::text,
+                'intenso'::text,
+                'saudade'::text,
+                'sonhador'::text,
+                'em-paz'::text,
+                'natal'::text,
+                'romantico'::text
+              ]
+            )
+          )
+        `;
+      } catch {
+        // Another instance may have recreated the constraint first.
+      }
+    })().catch((error) => {
+      verseSchemaReady = null;
+      throw error;
+    });
+  }
+  return verseSchemaReady;
 }
 
 export async function ensureAdminSchema() {

@@ -5,6 +5,8 @@ export const EMOTION_IDS = [
   "saudade",
   "sonhador",
   "em-paz",
+  "natal",
+  "romantico",
 ] as const;
 
 export type EmotionId = (typeof EMOTION_IDS)[number];
